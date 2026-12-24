@@ -1,0 +1,12 @@
+{
+  "entity": "A", "product": "dinerrit", "year": 2026, "quarter": 1,
+  "payments": [
+    { "entity": "A", "product": "dinerrit", "lineId": "eten-1", "paidOn": "2026-01-01", "rate": 9, "vatCents": 54000 },
+    { "entity": "A", "product": "dinerrit", "lineId": "eten-2", "paidOn": "2026-03-31", "rate": 9, "vatCents": 21600 },
+    { "entity": "A", "product": "dinerrit", "lineId": "wijn-1", "paidOn": "2026-02-25", "rate": 21, "vatCents": 18900 },
+    { "entity": "A", "product": "dinerrit", "lineId": "eten-3", "paidOn": "2026-04-01", "rate": 9, "vatCents": 18900 },
+    { "entity": "A", "product": "dinerrit", "lineId": "wijn-2", "paidOn": "2026-05-01", "rate": 21, "vatCents": 6300 },
+    { "entity": "A", "product": "ander", "lineId": "overig", "paidOn": "2026-03-31", "rate": 21, "vatCents": 4200 },
+    { "entity": "B", "product": "dinerrit", "lineId": "eten-1", "paidOn": "2026-03-31", "rate": 9, "vatCents": 9000 }
+  ]
+}

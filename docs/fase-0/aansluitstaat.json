@@ -1,0 +1,185 @@
+{
+  "asOf": null,
+  "entities": [
+    {
+      "id": "H",
+      "legalName": null,
+      "legalForm": "BV",
+      "kvk": null,
+      "vatId": null,
+      "bank": null,
+      "mailbox": null,
+      "financialYearStart": null,
+      "source": {
+        "system": null,
+        "exportRef": null,
+        "importMethod": null,
+        "exceptions": null
+      },
+      "roles": {
+        "book": null,
+        "review": null
+      }
+    },
+    {
+      "id": "A",
+      "legalName": null,
+      "legalForm": "BV",
+      "kvk": null,
+      "vatId": null,
+      "bank": null,
+      "mailbox": null,
+      "financialYearStart": null,
+      "source": {
+        "system": null,
+        "exportRef": null,
+        "importMethod": null,
+        "exceptions": null
+      },
+      "roles": {
+        "book": null,
+        "review": null
+      }
+    },
+    {
+      "id": "B",
+      "legalName": null,
+      "legalForm": "BV",
+      "kvk": null,
+      "vatId": null,
+      "bank": null,
+      "mailbox": null,
+      "financialYearStart": null,
+      "source": {
+        "system": null,
+        "exportRef": null,
+        "importMethod": null,
+        "exceptions": null
+      },
+      "roles": {
+        "book": null,
+        "review": null
+      }
+    },
+    {
+      "id": "C",
+      "legalName": null,
+      "legalForm": "BV",
+      "kvk": null,
+      "vatId": null,
+      "bank": null,
+      "mailbox": null,
+      "financialYearStart": null,
+      "source": {
+        "system": null,
+        "exportRef": null,
+        "importMethod": null,
+        "exceptions": null
+      },
+      "roles": {
+        "book": null,
+        "review": null
+      }
+    }
+  ],
+  "ownership": [
+    {
+      "parent": "H",
+      "subsidiary": "A",
+      "shareBp": null
+    },
+    {
+      "parent": "H",
+      "subsidiary": "B",
+      "shareBp": null
+    },
+    {
+      "parent": "H",
+      "subsidiary": "C",
+      "shareBp": null
+    }
+  ],
+  "units": [
+    {
+      "id": "FE-BTW",
+      "tax": "BTW",
+      "representative": null,
+      "filingNumber": null,
+      "period": null,
+      "payingEntity": null,
+      "roles": {
+        "review": null,
+        "file": null,
+        "pay": null
+      },
+      "allocation": null,
+      "members": [
+        {
+          "entity": "H",
+          "from": null,
+          "until": null,
+          "evidence": null
+        },
+        {
+          "entity": "A",
+          "from": null,
+          "until": null,
+          "evidence": null
+        },
+        {
+          "entity": "B",
+          "from": null,
+          "until": null,
+          "evidence": null
+        },
+        {
+          "entity": "C",
+          "from": null,
+          "until": null,
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "FE-VPB",
+      "tax": "VPB",
+      "representative": "H",
+      "filingNumber": null,
+      "period": null,
+      "payingEntity": null,
+      "roles": {
+        "review": null,
+        "file": null,
+        "pay": null
+      },
+      "allocation": null,
+      "members": [
+        {
+          "entity": "H",
+          "from": null,
+          "until": null,
+          "evidence": null
+        },
+        {
+          "entity": "A",
+          "from": null,
+          "until": null,
+          "evidence": null
+        },
+        {
+          "entity": "B",
+          "from": null,
+          "until": null,
+          "evidence": null
+        },
+        {
+          "entity": "C",
+          "from": null,
+          "until": null,
+          "evidence": null
+        }
+      ]
+    }
+  ],
+  "costSharing": null
+}

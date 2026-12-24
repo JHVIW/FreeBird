@@ -14,6 +14,9 @@
     "hash-password": "tsx scripts/hash-password.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "phase0:check": "tsx scripts/phase0/check.ts",
+    "phase0:mix": "tsx scripts/phase0/mix.ts",
+    "phase0:baseline": "tsx scripts/phase0/baseline.ts",
     "db:demo": "tsx --env-file-if-exists=.env.local scripts/demo-data.ts"
   },
   "dependencies": {

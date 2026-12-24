@@ -1,0 +1,36 @@
+{
+  "source": "Fictieve, onafhankelijke rekenproeven uit het ontwikkelplan. Alle bedragen in eurocenten.",
+  "month": {
+    "date": "2026-03-31",
+    "fees": [
+      { "seller": "H", "buyer": "A", "amountCents": 500000 },
+      { "seller": "H", "buyer": "B", "amountCents": 400000 },
+      { "seller": "H", "buyer": "C", "amountCents": 300000 }
+    ],
+    "expectedReceivableCents": 1200000
+  },
+  "quarter": {
+    "date": "2026-03-31",
+    "external": [
+      { "entity": "H", "code": "I21", "baseCents": 20000, "vatCents": 4200 },
+      { "entity": "A", "code": "V21", "baseCents": 100300, "vatCents": 21063 },
+      { "entity": "B", "code": "V21", "baseCents": 50300, "vatCents": 10563 },
+      { "entity": "C", "code": "I21", "baseCents": 10000, "vatCents": 2100 }
+    ],
+    "expected": {
+      "base1aCents": 150600, "vat1aCents": 31626, "vat5bCents": 6300,
+      "exactCents": 25326, "groupPayableCents": 25300, "separatePayableCents": 25200
+    }
+  },
+  "year": {
+    "year": 2026,
+    "accounts": [
+      { "entity": "H", "salesCents": 0, "costsCents": 10000000, "feesNetCents": 14400000, "resultCents": 4400000 },
+      { "entity": "A", "salesCents": 30000000, "costsCents": 15000000, "feesNetCents": -6000000, "resultCents": 9000000 },
+      { "entity": "B", "salesCents": 20000000, "costsCents": 10000000, "feesNetCents": -4800000, "resultCents": 5200000 },
+      { "entity": "C", "salesCents": 10000000, "costsCents": 8000000, "feesNetCents": -3600000, "resultCents": -1600000 }
+    ],
+    "addBackCents": 200000,
+    "expected": { "externalSalesCents": 60000000, "resultCents": 17000000, "beforeLossesCents": 17200000 }
+  }
+}

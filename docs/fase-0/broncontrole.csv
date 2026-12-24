@@ -1,0 +1,13 @@
+administratie,proef,van,tot_en_met,bronsysteem,dossierref,importmethode,aantal_bronregels,aantal_importregels,bron_debet_cent,bron_credit_cent,import_debet_cent,import_credit_cent,btw_saldo_cent,omzet_cent,resultaat_cent,afwijkingen,beoordelaar,status
+H,maand,,,,,,,,,,,,,,,,,open
+H,btw-kwartaal,,,,,,,,,,,,,,,,,open
+H,boekjaar,,,,,,,,,,,,,,,,,open
+A,maand,,,,,,,,,,,,,,,,,open
+A,btw-kwartaal,,,,,,,,,,,,,,,,,open
+A,boekjaar,,,,,,,,,,,,,,,,,open
+B,maand,,,,,,,,,,,,,,,,,open
+B,btw-kwartaal,,,,,,,,,,,,,,,,,open
+B,boekjaar,,,,,,,,,,,,,,,,,open
+C,maand,,,,,,,,,,,,,,,,,open
+C,btw-kwartaal,,,,,,,,,,,,,,,,,open
+C,boekjaar,,,,,,,,,,,,,,,,,open

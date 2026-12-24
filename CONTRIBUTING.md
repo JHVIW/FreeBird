@@ -11,6 +11,8 @@ Fijn dat je wilt helpen. FreeBird is gemaakt door en voor ondernemers, en elke v
 
 ## Ontwikkelen
 
+Voor de uitbreiding naar meerdere administraties staat de [nulmeting van fase 0](docs/fase-0/README.md) klaar. Deze bevat ook de controle van de fiscale deelnames, een geïsoleerde testrun en de kwartaalproef voor de dinerrit.
+
 ```bash
 npm ci
 cp .env.example .env.local      # DATABASE_URL naar je lokale Postgres

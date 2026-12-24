@@ -22,7 +22,6 @@ const mail = (key: string) => ({ source: "mail" as const, sourceKey: key, from: 
 
 beforeAll(async () => {
   process.env.DEEPSEEK_API_KEY = "test-key";
-  process.env.DATA_DIR = "/tmp/freebird-test-data";
   await resetDb();
   await setSetting("mail", { autoBook: true });
   const [b] = await db.insert(bankAccounts).values({ bunqAccountId: 1, iban: "NL32BUNQ2000000003", name: "Bank" }).returning();
