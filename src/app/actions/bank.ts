@@ -16,7 +16,7 @@ const back = (fd: FormData) => fstr(fd, "back") || "/bank";
 export async function confirmSuggestion(fd: FormData) {
   const txId = Number(fd.get("txId"));
   const idx = Number(fd.get("idx"));
-  await run(back(fd), async () => {
+  await run("book", back(fd), async () => {
     const [tx] = await db.select().from(bankTransactions).where(eq(bankTransactions.id, txId));
     const s = (tx?.suggestions as Suggestion[] | null)?.[idx];
     if (!s) throw new Error("Voorstel niet meer geldig, ververs de pagina");
@@ -27,19 +27,19 @@ export async function confirmSuggestion(fd: FormData) {
 
 export async function linkInvoice(fd: FormData) {
   const txId = Number(fd.get("txId"));
-  await run(back(fd), async () => {
+  await run("book", back(fd), async () => {
     const amount = parseEur(fstr(fd, "amount"));
     await bookToInvoice(txId, Number(fd.get("invoiceId")), amount ?? undefined);
   }, "Gekoppeld aan factuur");
 }
 
 export async function linkReceipt(fd: FormData) {
-  await run(back(fd), async () => { await bookToReceipt(Number(fd.get("txId")), Number(fd.get("receiptId"))); }, "Gekoppeld aan bon");
+  await run("book", back(fd), async () => { await bookToReceipt(Number(fd.get("txId")), Number(fd.get("receiptId"))); }, "Gekoppeld aan bon");
 }
 
 export async function bookAccount(fd: FormData) {
   const txId = Number(fd.get("txId"));
-  await run(back(fd), async () => {
+  await run("book", back(fd), async () => {
     const accountCode = fstr(fd, "accountCode");
     const vatCode = fstr(fd, "vatCode");
     const contactId = fnum(fd, "contactId");
@@ -58,7 +58,7 @@ export async function bookAccount(fd: FormData) {
 
 export async function bookAsSale(fd: FormData) {
   const txId = Number(fd.get("txId"));
-  await run(back(fd), async () => {
+  await run("book", back(fd), async () => {
     let contactId = fnum(fd, "contactId");
     const [tx] = await db.select().from(bankTransactions).where(eq(bankTransactions.id, txId));
     if (!contactId) {
@@ -81,15 +81,15 @@ export async function bookAsSale(fd: FormData) {
 }
 
 export async function payVat(fd: FormData) {
-  await run(back(fd), async () => { await bookVatPayment(Number(fd.get("txId"))); }, "BTW-betaling geboekt");
+  await run("book", back(fd), async () => { await bookVatPayment(Number(fd.get("txId"))); }, "BTW-betaling geboekt");
 }
 
 export async function undoBooking(fd: FormData) {
-  await run(back(fd), async () => { await unbook(Number(fd.get("txId"))); await runMatching({ autoApply: false }); }, "Ontkoppeld");
+  await run("book", back(fd), async () => { await unbook(Number(fd.get("txId"))); await runMatching({ autoApply: false }); }, "Ontkoppeld");
 }
 
 export async function syncNow(fd: FormData) {
-  await run(back(fd), async () => {
+  await run("book", back(fd), async () => {
     await syncAccounts();
     const r = await importPayments();
     return { ok: `${r.inserted} nieuwe transacties, ${r.autoBooked} automatisch geboekt` };
@@ -97,14 +97,14 @@ export async function syncNow(fd: FormData) {
 }
 
 export async function rematch(fd: FormData) {
-  await run(back(fd), async () => {
+  await run("book", back(fd), async () => {
     const r = await runMatching();
     return { ok: `${r.checked} transacties bekeken, ${r.applied} automatisch geboekt` };
   });
 }
 
 export async function aiSuggestAll(fd: FormData) {
-  await run(back(fd), async () => {
+  await run("book", back(fd), async () => {
     const r = await startBulkSuggest();
     if (!r.started) return { ok: r.total === 0 ? "Alle open transacties hebben al een voorstel" : "De AI is al bezig" };
     return { ok: `De AI maakt voorstellen voor ${r.total} transactie(s)` };
@@ -130,7 +130,7 @@ async function bookWithAi(ids: number[]) {
 
 /** Boekt de aangevinkte transacties volgens hun AI-voorstel. */
 export async function bookSelectedAi(fd: FormData) {
-  await run(back(fd), async () => {
+  await run("book", back(fd), async () => {
     const ids = fd.getAll("ids").map(Number).filter(Number.isFinite);
     if (!ids.length) throw new Error("Vink eerst transacties aan");
     return bookWithAi(ids);
@@ -138,7 +138,7 @@ export async function bookSelectedAi(fd: FormData) {
 }
 
 export async function aiSuggestOne(fd: FormData) {
-  await run(back(fd), async () => {
+  await run("book", back(fd), async () => {
     const r = await suggestForTransactions([Number(fd.get("txId"))]);
     if (!r.suggested) throw new Error("De AI kon geen geldig voorstel maken. Boek hem handmatig.");
   }, "AI-voorstel bijgewerkt");
@@ -146,14 +146,14 @@ export async function aiSuggestOne(fd: FormData) {
 
 /** Boekt alle open transacties met een AI-voorstel van minstens 90% zekerheid. */
 export async function bookAiConfident(fd: FormData) {
-  await run(back(fd), async () => {
+  await run("book", back(fd), async () => {
     if (!fbool(fd, "confirm")) throw new Error("Vink aan dat je de voorstellen hebt bekeken");
     return bookWithAi((await confidentAiTransactions(90)).map((t) => t.id));
   });
 }
 
 export async function createRuleFromProposal(fd: FormData) {
-  await run(back(fd), async () => {
+  await run("book", back(fd), async () => {
     const match = JSON.parse(fstr(fd, "match")) as Record<string, string>;
     await db.insert(rules).values({
       name: fstr(fd, "name"), match,
@@ -169,7 +169,7 @@ const EVIDENCE_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/web
 
 /** Voegt een bon of factuur toe als bewijs bij een direct geboekte transactie. */
 export async function attachEvidence(fd: FormData) {
-  await run(back(fd), async () => {
+  await run("book", back(fd), async () => {
     const f = fd.get("file");
     if (!(f instanceof File) || !f.size) throw new Error("Kies een bestand");
     if (!EVIDENCE_TYPES.includes(f.type)) throw new Error("Alleen PDF of afbeelding");

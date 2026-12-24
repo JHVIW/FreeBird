@@ -18,7 +18,7 @@ async function vies(id: number) {
 
 export async function saveContact(fd: FormData) {
   const id = fnum(fd, "rowId");
-  await run(id ? `/klanten?id=${id}&edit=1` : "/klanten?new=1", async () => {
+  await run("book", id ? `/klanten?id=${id}&edit=1` : "/klanten?new=1", async () => {
     const name = fstr(fd, "name");
     if (!name) throw new Error("Naam is verplicht");
     const country = (fstr(fd, "country") || "NL").toUpperCase().slice(0, 2);
@@ -56,7 +56,7 @@ export async function saveContact(fd: FormData) {
 
 export async function checkViesAction(fd: FormData) {
   const id = Number(fd.get("rowId"));
-  await run(`/klanten?id=${id}`, async () => {
+  await run("book", `/klanten?id=${id}`, async () => {
     const err = await vies(id);
     if (err) throw new Error(err);
   }, "BTW-nummer geldig in VIES");
@@ -64,11 +64,11 @@ export async function checkViesAction(fd: FormData) {
 
 export async function archiveContact(fd: FormData) {
   const id = Number(fd.get("rowId"));
-  await run(`/klanten`, async () => { await db.update(contacts).set({ archived: true }).where(eq(contacts.id, id)); }, "Gearchiveerd");
+  await run("book", `/klanten`, async () => { await db.update(contacts).set({ archived: true }).where(eq(contacts.id, id)); }, "Gearchiveerd");
 }
 
 export async function importMoneybird() {
-  await run("/klanten", async () => {
+  await run("manage", "/klanten", async () => {
     const r = await importMoneybirdContacts();
     return { ok: `${r.imported} contacten geïmporteerd, ${r.updated} bijgewerkt` };
   });

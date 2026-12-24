@@ -1,3 +1,4 @@
+import { CompanyAnchor } from "@/components/company-links";
 import { Fragment } from "react";
 import { asc, between, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
@@ -29,8 +30,8 @@ export default async function JournalPage({ searchParams }: { searchParams: SP }
   return (
     <>
       <Top title="Journaal" sub={`Alle boekingen in ${fmtDate(from).slice(2)}`}>
-        <a className="btn" href={`/journaal?m=${prev}`}>← Vorige maand</a>
-        <a className="btn" href={`/journaal?m=${next}`}>Volgende maand →</a>
+        <CompanyAnchor className="btn" href={`/journaal?m=${prev}`}>← Vorige maand</CompanyAnchor>
+        <CompanyAnchor className="btn" href={`/journaal?m=${next}`}>Volgende maand →</CompanyAnchor>
       </Top>
       <Flash sp={sp} />
       <div className="split">
@@ -45,7 +46,8 @@ export default async function JournalPage({ searchParams }: { searchParams: SP }
                       <td className="muted">{fmtDate(e.date)}</td>
                       <td colSpan={3}><span style={{ fontWeight: 600 }}>#{e.id} {e.description}</span> <span className="small muted">· {SOURCE[e.sourceType] ?? e.sourceType}{e.reversalOf ? ` · tegenboeking van #${e.reversalOf}` : ""}</span>
                         {e.sourceType === "memorial" || e.sourceType === "opening" ? (
-                          <form action={reverseMemorial} style={{ display: "inline", marginLeft: 8 }}><input type="hidden" name="rowId" value={e.id} /><button className="linkbtn small" type="submit">tegenboeken</button></form>
+                          <form action={reverseMemorial} style={{ display: "inline", marginLeft: 8 }}><input type="hidden" name="rowId" value={e.id} />
+                            <input name="reason" aria-label="Reden voor tegenboeking" placeholder="Reden" required /> <button className="linkbtn small" type="submit">tegenboeken</button></form>
                         ) : null}
                       </td>
                     </tr>

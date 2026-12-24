@@ -1,6 +1,91 @@
 import {
-  pgTable, pgEnum, serial, integer, bigint, text, varchar, boolean, date, timestamp, jsonb, uniqueIndex, index, numeric, uuid,
+  pgTable, pgEnum, foreignKey, unique, primaryKey, check, serial, integer, bigint, text, varchar, boolean, date, timestamp, jsonb, uniqueIndex, index, numeric, uuid,
 } from "drizzle-orm/pg-core";
+
+import { sql } from "drizzle-orm";
+
+const day = (name: string) => date(name, { mode: "string" });
+export const organizations = pgTable("organizations", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+});
+export const companies = pgTable("companies", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  code: text("code").notNull(),
+  name: text("name").notNull(),
+  legalForm: text("legal_form").notNull(),
+  active: boolean("active").notNull().default(true),
+}, t => [
+  unique().on(t.organizationId, t.code), unique().on(t.organizationId, t.id),
+]);
+export const ownership = pgTable("ownership", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull(),
+  parentId: integer("parent_id").notNull(),
+  subsidiaryId: integer("subsidiary_id").notNull(),
+  shareBp: integer("share_bp").notNull(),
+  from: day("valid_from").notNull(), until: day("valid_until"),
+}, t => [
+  foreignKey({ columns: [t.organizationId, t.parentId], foreignColumns: [companies.organizationId, companies.id] }),
+  foreignKey({ columns: [t.organizationId, t.subsidiaryId], foreignColumns: [companies.organizationId, companies.id] }),
+  check("ownership_distinct", sql`${t.parentId} <> ${t.subsidiaryId}`),
+  check("ownership_share", sql`${t.shareBp} between 1 and 10000`),
+  check("ownership_dates", sql`${t.until} is null or ${t.until} > ${t.from}`),
+]);
+export const taxType = pgEnum("tax_type", ["BTW", "VPB"]);
+export const fiscalUnits = pgTable("fiscal_units", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  tax: taxType("tax").notNull(),
+  code: text("code").notNull(),
+  representativeId: integer("representative_id"),
+  filingNumber: text("filing_number"),
+  filingPeriod: text("filing_period"),
+}, t => [
+  unique().on(t.organizationId, t.tax, t.code), unique().on(t.organizationId, t.tax, t.id),
+  foreignKey({ name: "unit_representative", columns: [t.organizationId, t.representativeId], foreignColumns: [companies.organizationId, companies.id] }),
+]);
+export const fiscalUnitMembers = pgTable("fiscal_unit_members", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").notNull(),
+  companyId: integer("company_id").notNull(),
+  unitId: integer("unit_id").notNull(),
+  tax: taxType("tax").notNull(),
+  from: day("valid_from").notNull(), until: day("valid_until"),
+  evidence: text("evidence").notNull(),
+}, t => [
+  foreignKey({ name: "membership_company", columns: [t.organizationId, t.companyId], foreignColumns: [companies.organizationId, companies.id] }),
+  foreignKey({ name: "membership_unit", columns: [t.organizationId, t.tax, t.unitId], foreignColumns: [fiscalUnits.organizationId, fiscalUnits.tax, fiscalUnits.id] }),
+  check("membership_dates", sql`${t.until} is null or ${t.until} > ${t.from}`),
+  check("membership_evidence", sql`length(trim(${t.evidence})) > 0`),
+  // PostgreSQL exclusion constraint in de migratie voorkomt overlap, ook bij gelijktijdige invoer.
+]);
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  login: text("login").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  active: boolean("active").notNull().default(true),
+  sessionVersion: integer("session_version").notNull().default(1),
+});
+export const companyMembers = pgTable("company_members", {
+  userId: integer("user_id").notNull().references(() => users.id),
+  companyId: integer("company_id").notNull().references(() => companies.id),
+  canExport: boolean("can_export").notNull().default(false),
+  canBook: boolean("can_book").notNull().default(false),
+  canClose: boolean("can_close").notNull().default(false),
+  canManage: boolean("can_manage").notNull().default(false),
+}, t => [primaryKey({ columns: [t.userId, t.companyId] })]);
+export const organizationMembers = pgTable("organization_members", {
+  userId: integer("user_id").notNull().references(() => users.id),
+  organizationId: integer("organization_id").notNull().references(() => organizations.id),
+  canPair: boolean("can_pair").notNull().default(false),
+  canManage: boolean("can_manage").notNull().default(false),
+}, t => [primaryKey({ columns: [t.userId, t.organizationId] })]);
+
+const tenant = () => integer("company_id").notNull().references(() => companies.id)
+  .default(sql`nullif(current_setting('freebird.company_id', true), '')::int`);
 
 const cents = (name: string) => bigint(name, { mode: "number" });
 const created = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -14,8 +99,9 @@ export const periodStatus = pgEnum("period_status", ["open", "filed"]);
 
 /** Grootboekrekeningen (RGS-light). */
 export const accounts = pgTable("accounts", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
-  code: varchar("code", { length: 10 }).notNull().unique(),
+  code: varchar("code", { length: 10 }).notNull(),
   name: text("name").notNull(),
   type: accountType("type").notNull(),
   /** Categorie in de IB-aangifte (winst uit onderneming). */
@@ -24,7 +110,10 @@ export const accounts = pgTable("accounts", {
   defaultVatCode: varchar("default_vat_code", { length: 20 }),
   system: boolean("system").notNull().default(false),
   active: boolean("active").notNull().default(true),
-});
+}, t => [
+  unique("accounts_company_id_key").on(t.companyId, t.id),
+  unique("accounts_company_code").on(t.companyId, t.code),
+]);
 
 /** BTW-codes met de rubriek in de aangifte. */
 export const vatCodes = pgTable("vat_codes", {
@@ -42,20 +131,28 @@ export const vatCodes = pgTable("vat_codes", {
 
 /** Fiscale parameters per jaar, bijv. EU-tarieven, OSS-drempel, aftrekposten. */
 export const fiscalParams = pgTable("fiscal_params", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
   year: integer("year").notNull(),
   key: text("key").notNull(),
   value: jsonb("value").notNull(),
   note: text("note"),
-}, (t) => [uniqueIndex("fiscal_params_year_key").on(t.year, t.key)]);
+}, t => [
+  unique("fiscal_params_company_id_key").on(t.companyId, t.id),
+  uniqueIndex("fiscal_params_year_key").on(t.companyId, t.year, t.key),
+]);
 
 export const settings = pgTable("settings", {
-  key: text("key").primaryKey(),
+  companyId: tenant(),
+  key: text("key").notNull(),
   value: jsonb("value").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, t => [
+  primaryKey({ columns: [t.companyId, t.key] }),
+]);
 
 export const files = pgTable("files", {
+  companyId: tenant(),
   id: uuid("id").primaryKey().defaultRandom(),
   path: text("path").notNull(),
   filename: text("filename").notNull(),
@@ -63,9 +160,12 @@ export const files = pgTable("files", {
   size: integer("size").notNull(),
   sha256: varchar("sha256", { length: 64 }).notNull(),
   createdAt: created(),
-});
+}, t => [
+  unique("files_company_id_key").on(t.companyId, t.id),
+]);
 
 export const contacts = pgTable("contacts", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
   kind: contactKind("kind").notNull().default("business"),
   isCustomer: boolean("is_customer").notNull().default(true),
@@ -94,9 +194,14 @@ export const contacts = pgTable("contacts", {
   externalRef: text("external_ref"),
   archived: boolean("archived").notNull().default(false),
   createdAt: created(),
-}, (t) => [index("contacts_name").on(t.name)]);
+}, t => [
+  unique("contacts_company_id_key").on(t.companyId, t.id),
+  index("contacts_name").on(t.companyId, t.name),
+  foreignKey({ name: "contacts_layoutId_tenant", columns: [t.companyId, t.layoutId], foreignColumns: [invoiceLayouts.companyId, invoiceLayouts.id] }),
+]);
 
 export const journalEntries = pgTable("journal_entries", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
   date: date("date", { mode: "string" }).notNull(),
   description: text("description").notNull(),
@@ -104,22 +209,34 @@ export const journalEntries = pgTable("journal_entries", {
   sourceId: text("source_id"),
   reversalOf: integer("reversal_of"),
   createdAt: created(),
-}, (t) => [index("journal_entries_date").on(t.date), index("journal_entries_source").on(t.sourceType, t.sourceId)]);
+}, t => [
+  unique("journal_entries_company_id_key").on(t.companyId, t.id),
+  index("journal_entries_date").on(t.companyId, t.date), index("journal_entries_source").on(t.companyId, t.sourceType, t.sourceId),
+  foreignKey({ name: "journal_entries_reversalOf_tenant", columns: [t.companyId, t.reversalOf], foreignColumns: [t.companyId, t.id] }),
+]);
 
 /** amountCents: debet positief, credit negatief. Som per entry = 0. */
 export const journalLines = pgTable("journal_lines", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
-  entryId: integer("entry_id").notNull().references(() => journalEntries.id, { onDelete: "cascade" }),
-  accountId: integer("account_id").notNull().references(() => accounts.id),
+  entryId: integer("entry_id").notNull(),
+  accountId: integer("account_id").notNull(),
   amountCents: cents("amount_cents").notNull(),
-  contactId: integer("contact_id").references(() => contacts.id),
+  contactId: integer("contact_id"),
   memo: text("memo"),
-}, (t) => [index("journal_lines_entry").on(t.entryId), index("journal_lines_account").on(t.accountId)]);
+}, t => [
+  unique("journal_lines_company_id_key").on(t.companyId, t.id),
+  index("journal_lines_entry").on(t.companyId, t.entryId), index("journal_lines_account").on(t.companyId, t.accountId),
+  foreignKey({ name: "journal_lines_entryId_tenant", columns: [t.companyId, t.entryId], foreignColumns: [journalEntries.companyId, journalEntries.id] }).onDelete("cascade"),
+  foreignKey({ name: "journal_lines_accountId_tenant", columns: [t.companyId, t.accountId], foreignColumns: [accounts.companyId, accounts.id] }),
+  foreignKey({ name: "journal_lines_contactId_tenant", columns: [t.companyId, t.contactId], foreignColumns: [contacts.companyId, contacts.id] }),
+]);
 
 /** BTW-administratie: één regel per BTW-code per boeking. Bron voor aangifte, ICP en OSS. */
 export const vatEntries = pgTable("vat_entries", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
-  entryId: integer("entry_id").notNull().references(() => journalEntries.id, { onDelete: "cascade" }),
+  entryId: integer("entry_id").notNull(),
   date: date("date", { mode: "string" }).notNull(),
   vatCode: varchar("vat_code", { length: 20 }).notNull().references(() => vatCodes.code),
   rateBp: integer("rate_bp").notNull(),
@@ -127,16 +244,22 @@ export const vatEntries = pgTable("vat_entries", {
   vatCents: cents("vat_cents").notNull(),
   country: varchar("country", { length: 2 }).notNull(),
   customerKind: contactKind("customer_kind"),
-  contactId: integer("contact_id").references(() => contacts.id),
+  contactId: integer("contact_id"),
   vatNumber: text("vat_number"),
   /** Bewijs land klant (OSS): bijv. {"iban":"DE","address":"DE"}. */
   countryEvidence: jsonb("country_evidence"),
-}, (t) => [index("vat_entries_date").on(t.date)]);
+}, t => [
+  unique("vat_entries_company_id_key").on(t.companyId, t.id),
+  index("vat_entries_date").on(t.companyId, t.date),
+  foreignKey({ name: "vat_entries_entryId_tenant", columns: [t.companyId, t.entryId], foreignColumns: [journalEntries.companyId, journalEntries.id] }).onDelete("cascade"),
+  foreignKey({ name: "vat_entries_contactId_tenant", columns: [t.companyId, t.contactId], foreignColumns: [contacts.companyId, contacts.id] }),
+]);
 
 export const invoices = pgTable("invoices", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
-  number: varchar("number", { length: 30 }).unique(),
-  contactId: integer("contact_id").notNull().references(() => contacts.id),
+  number: varchar("number", { length: 30 }),
+  contactId: integer("contact_id").notNull(),
   status: invoiceStatus("status").notNull().default("draft"),
   issueDate: date("issue_date", { mode: "string" }),
   deliveryDate: date("delivery_date", { mode: "string" }),
@@ -162,11 +285,23 @@ export const invoices = pgTable("invoices", {
   sentAt: timestamp("sent_at", { withTimezone: true }),
   remindersSent: integer("reminders_sent").notNull().default(0),
   createdAt: created(),
-}, (t) => [index("invoices_status").on(t.status)]);
+}, t => [
+  unique("invoices_company_id_key").on(t.companyId, t.id),
+  unique("invoices_company_code").on(t.companyId, t.number),
+  index("invoices_status").on(t.companyId, t.status),
+  foreignKey({ name: "invoices_contactId_tenant", columns: [t.companyId, t.contactId], foreignColumns: [contacts.companyId, contacts.id] }),
+  foreignKey({ name: "invoices_layoutId_tenant", columns: [t.companyId, t.layoutId], foreignColumns: [invoiceLayouts.companyId, invoiceLayouts.id] }),
+  foreignKey({ name: "invoices_pdfFileId_tenant", columns: [t.companyId, t.pdfFileId], foreignColumns: [files.companyId, files.id] }),
+  foreignKey({ name: "invoices_ublFileId_tenant", columns: [t.companyId, t.ublFileId], foreignColumns: [files.companyId, files.id] }),
+  foreignKey({ name: "invoices_journalEntryId_tenant", columns: [t.companyId, t.journalEntryId], foreignColumns: [journalEntries.companyId, journalEntries.id] }),
+  foreignKey({ name: "invoices_creditOf_tenant", columns: [t.companyId, t.creditOf], foreignColumns: [t.companyId, t.id] }),
+  foreignKey({ name: "invoices_recurringId_tenant", columns: [t.companyId, t.recurringId], foreignColumns: [recurringInvoices.companyId, recurringInvoices.id] }),
+]);
 
 export const invoiceLines = pgTable("invoice_lines", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
-  invoiceId: integer("invoice_id").notNull().references(() => invoices.id, { onDelete: "cascade" }),
+  invoiceId: integer("invoice_id").notNull(),
   position: integer("position").notNull(),
   description: text("description").notNull(),
   quantity: numeric("quantity", { precision: 12, scale: 3 }).notNull().default("1"),
@@ -176,19 +311,27 @@ export const invoiceLines = pgTable("invoice_lines", {
   accountCode: varchar("account_code", { length: 10 }).notNull(),
   baseCents: cents("base_cents").notNull(),
   vatCents: cents("vat_cents").notNull(),
-});
+}, t => [
+  unique("invoice_lines_company_id_key").on(t.companyId, t.id),
+  foreignKey({ name: "invoice_lines_invoiceId_tenant", columns: [t.companyId, t.invoiceId], foreignColumns: [invoices.companyId, invoices.id] }).onDelete("cascade"),
+]);
 
 export const invoiceEvents = pgTable("invoice_events", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
-  invoiceId: integer("invoice_id").notNull().references(() => invoices.id, { onDelete: "cascade" }),
+  invoiceId: integer("invoice_id").notNull(),
   type: varchar("type", { length: 30 }).notNull(), // finalized | sent | reminder | paid | bounced | credited | payment
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   meta: jsonb("meta"),
-});
+}, t => [
+  unique("invoice_events_company_id_key").on(t.companyId, t.id),
+  foreignKey({ name: "invoice_events_invoiceId_tenant", columns: [t.companyId, t.invoiceId], foreignColumns: [invoices.companyId, invoices.id] }).onDelete("cascade"),
+]);
 
 export const recurringInvoices = pgTable("recurring_invoices", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
-  contactId: integer("contact_id").notNull().references(() => contacts.id),
+  contactId: integer("contact_id").notNull(),
   description: text("description").notNull(),
   lines: jsonb("lines").notNull(), // [{description, quantity, unitPriceCents, vatCode, accountCode}]
   layoutId: integer("layout_id"),
@@ -197,28 +340,40 @@ export const recurringInvoices = pgTable("recurring_invoices", {
   autoSend: boolean("auto_send").notNull().default(false),
   active: boolean("active").notNull().default(true),
   createdAt: created(),
-});
+}, t => [
+  unique("recurring_invoices_company_id_key").on(t.companyId, t.id),
+  foreignKey({ name: "recurring_invoices_contactId_tenant", columns: [t.companyId, t.contactId], foreignColumns: [contacts.companyId, contacts.id] }),
+  foreignKey({ name: "recurring_invoices_layoutId_tenant", columns: [t.companyId, t.layoutId], foreignColumns: [invoiceLayouts.companyId, invoiceLayouts.id] }),
+]);
 
 export const numberSequences = pgTable("number_sequences", {
-  key: varchar("key", { length: 30 }).primaryKey(),
+  companyId: tenant(),
+  key: varchar("key", { length: 30 }).notNull(),
   next: integer("next").notNull(),
-});
+}, t => [
+  primaryKey({ columns: [t.companyId, t.key] }),
+]);
 
 export const bankAccounts = pgTable("bank_accounts", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
-  bunqAccountId: integer("bunq_account_id").unique(),
+  bunqAccountId: integer("bunq_account_id"),
   iban: varchar("iban", { length: 34 }).notNull(),
   name: text("name").notNull(),
   ledgerAccountCode: varchar("ledger_account_code", { length: 10 }).notNull().default("1000"),
   balanceCents: cents("balance_cents"),
   balanceAt: timestamp("balance_at", { withTimezone: true }),
   active: boolean("active").notNull().default(true),
-});
+}, t => [
+  unique("bank_accounts_company_id_key").on(t.companyId, t.id),
+  unique("bank_accounts_company_code").on(t.companyId, t.bunqAccountId),
+]);
 
 export const bankTransactions = pgTable("bank_transactions", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
-  bankAccountId: integer("bank_account_id").notNull().references(() => bankAccounts.id),
-  bunqPaymentId: bigint("bunq_payment_id", { mode: "number" }).unique(),
+  bankAccountId: integer("bank_account_id").notNull(),
+  bunqPaymentId: bigint("bunq_payment_id", { mode: "number" }),
   date: date("date", { mode: "string" }).notNull(),
   amountCents: cents("amount_cents").notNull(),
   currency: varchar("currency", { length: 3 }).notNull().default("EUR"),
@@ -232,23 +387,35 @@ export const bankTransactions = pgTable("bank_transactions", {
   /** Boekvoorstel van de AI: {accountCode, vatCode, contactId, confidence, reason, model, at}. */
   aiSuggestion: jsonb("ai_suggestion"),
   /** Bon of factuur als bewijs bij een directe boeking (zonder inkoopboeking). */
-  evidenceFileId: uuid("evidence_file_id").references(() => files.id),
+  evidenceFileId: uuid("evidence_file_id"),
   raw: jsonb("raw"),
   createdAt: created(),
-}, (t) => [index("bank_tx_date").on(t.date), index("bank_tx_status").on(t.status)]);
+}, t => [
+  unique("bank_transactions_company_id_key").on(t.companyId, t.id),
+  unique("bank_transactions_company_code").on(t.companyId, t.bunqPaymentId),
+  index("bank_tx_date").on(t.companyId, t.date), index("bank_tx_status").on(t.companyId, t.status),
+  foreignKey({ name: "bank_transactions_bankAccountId_tenant", columns: [t.companyId, t.bankAccountId], foreignColumns: [bankAccounts.companyId, bankAccounts.id] }),
+  foreignKey({ name: "bank_transactions_evidenceFileId_tenant", columns: [t.companyId, t.evidenceFileId], foreignColumns: [files.companyId, files.id] }),
+]);
 
 /** Koppeling banktransactie ↔ factuur/bon/journaalpost. */
 export const reconciliations = pgTable("reconciliations", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
-  bankTransactionId: integer("bank_transaction_id").notNull().references(() => bankTransactions.id, { onDelete: "cascade" }),
+  bankTransactionId: integer("bank_transaction_id").notNull(),
   targetType: varchar("target_type", { length: 20 }).notNull(), // invoice | receipt | entry
   targetId: integer("target_id").notNull(),
   amountCents: cents("amount_cents").notNull(),
   journalEntryId: integer("journal_entry_id"),
   createdAt: created(),
-});
+}, t => [
+  unique("reconciliations_company_id_key").on(t.companyId, t.id),
+  foreignKey({ name: "reconciliations_bankTransactionId_tenant", columns: [t.companyId, t.bankTransactionId], foreignColumns: [bankTransactions.companyId, bankTransactions.id] }).onDelete("cascade"),
+  foreignKey({ name: "reconciliations_journalEntryId_tenant", columns: [t.companyId, t.journalEntryId], foreignColumns: [journalEntries.companyId, journalEntries.id] }),
+]);
 
 export const rules = pgTable("rules", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   /** {counterpartyContains?, descriptionContains?, iban?, direction?: "in"|"out"} */
@@ -259,21 +426,24 @@ export const rules = pgTable("rules", {
   hits: integer("hits").notNull().default(0),
   active: boolean("active").notNull().default(true),
   createdAt: created(),
-});
+}, t => [
+  unique("rules_company_id_key").on(t.companyId, t.id),
+]);
 
 export const receipts = pgTable("receipts", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
   source: varchar("source", { length: 10 }).notNull(), // mail | upload
   messageId: text("message_id"),
   /** messageId#bijlage-index, voorkomt dubbele import. */
-  sourceKey: text("source_key").unique(),
+  sourceKey: text("source_key"),
   fromAddress: text("from_address"),
   subject: text("subject"),
-  fileId: uuid("file_id").references(() => files.id),
+  fileId: uuid("file_id"),
   status: receiptStatus("status").notNull().default("new"),
   parsed: jsonb("parsed"),
   error: text("error"),
-  supplierContactId: integer("supplier_contact_id").references(() => contacts.id),
+  supplierContactId: integer("supplier_contact_id"),
   date: date("date", { mode: "string" }),
   invoiceNumber: text("invoice_number"),
   totalCents: cents("total_cents"),
@@ -282,9 +452,16 @@ export const receipts = pgTable("receipts", {
   /** Wat de inbox er automatisch mee deed, bijv. "Automatisch geboekt" of "Gekoppeld als bewijs bij ...". */
   autoNote: text("auto_note"),
   receivedAt: created(),
-});
+}, t => [
+  unique("receipts_company_id_key").on(t.companyId, t.id),
+  unique("receipts_company_code").on(t.companyId, t.sourceKey),
+  foreignKey({ name: "receipts_fileId_tenant", columns: [t.companyId, t.fileId], foreignColumns: [files.companyId, files.id] }),
+  foreignKey({ name: "receipts_supplierContactId_tenant", columns: [t.companyId, t.supplierContactId], foreignColumns: [contacts.companyId, contacts.id] }),
+  foreignKey({ name: "receipts_journalEntryId_tenant", columns: [t.companyId, t.journalEntryId], foreignColumns: [journalEntries.companyId, journalEntries.id] }),
+]);
 
 export const assets = pgTable("assets", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   purchaseDate: date("purchase_date", { mode: "string" }).notNull(),
@@ -295,25 +472,38 @@ export const assets = pgTable("assets", {
   receiptId: integer("receipt_id"),
   disposedAt: date("disposed_at", { mode: "string" }),
   createdAt: created(),
-});
+}, t => [
+  unique("assets_company_id_key").on(t.companyId, t.id),
+  foreignKey({ name: "assets_receiptId_tenant", columns: [t.companyId, t.receiptId], foreignColumns: [receipts.companyId, receipts.id] }),
+]);
 
 export const assetDepreciations = pgTable("asset_depreciations", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
-  assetId: integer("asset_id").notNull().references(() => assets.id, { onDelete: "cascade" }),
+  assetId: integer("asset_id").notNull(),
   month: varchar("month", { length: 7 }).notNull(), // YYYY-MM
   amountCents: cents("amount_cents").notNull(),
   journalEntryId: integer("journal_entry_id").notNull(),
-}, (t) => [uniqueIndex("asset_dep_month").on(t.assetId, t.month)]);
+}, t => [
+  unique("asset_depreciations_company_id_key").on(t.companyId, t.id),
+  uniqueIndex("asset_dep_month").on(t.companyId, t.assetId, t.month),
+  foreignKey({ name: "asset_depreciations_assetId_tenant", columns: [t.companyId, t.assetId], foreignColumns: [assets.companyId, assets.id] }).onDelete("cascade"),
+  foreignKey({ name: "asset_depreciations_journalEntryId_tenant", columns: [t.companyId, t.journalEntryId], foreignColumns: [journalEntries.companyId, journalEntries.id] }),
+]);
 
 export const timeEntries = pgTable("time_entries", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
   date: date("date", { mode: "string" }).notNull(),
   minutes: integer("minutes").notNull(),
   note: text("note"),
   createdAt: created(),
-});
+}, t => [
+  unique("time_entries_company_id_key").on(t.companyId, t.id),
+]);
 
 export const periods = pgTable("periods", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
   year: integer("year").notNull(),
   quarter: integer("quarter").notNull(),
@@ -321,9 +511,16 @@ export const periods = pgTable("periods", {
   filedAt: timestamp("filed_at", { withTimezone: true }),
   closingEntryId: integer("closing_entry_id"),
   totals: jsonb("totals"),
-}, (t) => [uniqueIndex("periods_yq").on(t.year, t.quarter)]);
+}, t => [
+  unique("periods_company_id_key").on(t.companyId, t.id),
+  uniqueIndex("periods_yq").on(t.companyId, t.year, t.quarter),
+  foreignKey({ name: "periods_closingEntryId_tenant", columns: [t.companyId, t.closingEntryId], foreignColumns: [journalEntries.companyId, journalEntries.id] }),
+]);
 
 export const auditLog = pgTable("audit_log", {
+  companyId: tenant(),
+  actor: text("actor").notNull().default(sql`current_setting('freebird.actor', true)`),
+  origin: text("origin").notNull().default(sql`current_setting('freebird.origin', true)`),
   id: serial("id").primaryKey(),
   tableName: text("table_name").notNull(),
   rowId: text("row_id").notNull(),
@@ -331,17 +528,23 @@ export const auditLog = pgTable("audit_log", {
   before: jsonb("before"),
   after: jsonb("after"),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, t => [
+  unique("audit_log_company_id_key").on(t.companyId, t.id),
+]);
 
 export const jobRuns = pgTable("job_runs", {
-  name: text("name").primaryKey(),
+  companyId: tenant(),
+  name: text("name").notNull(),
   lastRunAt: timestamp("last_run_at", { withTimezone: true }),
   lastStatus: text("last_status"),
   lastMessage: text("last_message"),
-});
+}, t => [
+  primaryKey({ columns: [t.companyId, t.name] }),
+]);
 
 /** Opmaak van de factuur-PDF. */
 export const invoiceLayouts = pgTable("invoice_layouts", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   style: varchar("style", { length: 20 }).notNull().default("klassiek"), // klassiek | modern | compact
@@ -353,10 +556,14 @@ export const invoiceLayouts = pgTable("invoice_layouts", {
   footerEn: text("footer_en"),
   isDefault: boolean("is_default").notNull().default(false),
   createdAt: created(),
-});
+}, t => [
+  unique("invoice_layouts_company_id_key").on(t.companyId, t.id),
+  foreignKey({ name: "invoice_layouts_logoFileId_tenant", columns: [t.companyId, t.logoFileId], foreignColumns: [files.companyId, files.id] }),
+]);
 
 /** Opgeslagen factuurinhoud: regels, referentie en opmerking. */
 export const invoiceTemplates = pgTable("invoice_templates", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   language: varchar("language", { length: 2 }),
@@ -364,10 +571,13 @@ export const invoiceTemplates = pgTable("invoice_templates", {
   reference: text("reference"),
   notes: text("notes"),
   createdAt: created(),
-});
+}, t => [
+  unique("invoice_templates_company_id_key").on(t.companyId, t.id),
+]);
 
 /** Mailteksten voor factuur en herinnering, per taal. */
 export const emailTemplates = pgTable("email_templates", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   kind: varchar("kind", { length: 20 }).notNull(), // invoice | reminder | credit
@@ -376,23 +586,30 @@ export const emailTemplates = pgTable("email_templates", {
   body: text("body").notNull(),
   isDefault: boolean("is_default").notNull().default(false),
   createdAt: created(),
-});
+}, t => [
+  unique("email_templates_company_id_key").on(t.companyId, t.id),
+]);
 
 /** Uitkomsten van AI-taken die we bewaren, zoals de BTW-controle per kwartaal en gestelde vragen. */
 export const aiResults = pgTable("ai_results", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
   kind: varchar("kind", { length: 30 }).notNull(), // vat_review | question
   key: text("key"),
   input: text("input"),
   value: jsonb("value").notNull(),
   createdAt: created(),
-}, (t) => [index("ai_results_kind_key").on(t.kind, t.key)]);
+}, t => [
+  unique("ai_results_company_id_key").on(t.companyId, t.id),
+  index("ai_results_kind_key").on(t.companyId, t.kind, t.key),
+]);
 
 /**
  * Alles wat uit Moneybird is opgehaald: archief (bewaarplicht) en bron voor de overname.
  * Eén rij per Moneybird-object, met de ruwe JSON en de opgeslagen bestanden.
  */
 export const mbItems = pgTable("mb_items", {
+  companyId: tenant(),
   id: serial("id").primaryKey(),
   kind: varchar("kind", { length: 40 }).notNull(), // sales_invoice | external_sales_invoice | purchase_invoice | receipt | general_journal_document | general_document | typeless_document | ledger_account | tax_rate | financial_account | report
   mbId: text("mb_id").notNull(),
@@ -410,4 +627,7 @@ export const mbItems = pgTable("mb_items", {
   importedAs: text("imported_as"),
   importNote: text("import_note"),
   fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [uniqueIndex("mb_items_kind_id").on(t.kind, t.mbId), index("mb_items_kind_date").on(t.kind, t.date)]);
+}, t => [
+  unique("mb_items_company_id_key").on(t.companyId, t.id),
+  uniqueIndex("mb_items_kind_id").on(t.companyId, t.kind, t.mbId), index("mb_items_kind_date").on(t.companyId, t.kind, t.date),
+]);

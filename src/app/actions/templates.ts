@@ -10,7 +10,7 @@ const B = "/facturen/sjablonen";
 
 export async function saveLayout(fd: FormData) {
   const id = fnum(fd, "rowId");
-  await run(`${B}#opmaak`, async () => {
+  await run("manage", `${B}#opmaak`, async () => {
     const color = fstr(fd, "accentColor");
     if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error("Kleur moet een hexcode zijn, bijv. #1E6B47");
     const values: Partial<typeof invoiceLayouts.$inferInsert> = {
@@ -34,7 +34,7 @@ export async function saveLayout(fd: FormData) {
 }
 
 export async function deleteLayout(fd: FormData) {
-  await run(`${B}#opmaak`, async () => {
+  await run("manage", `${B}#opmaak`, async () => {
     const id = Number(fd.get("rowId"));
     const [l] = await db.select().from(invoiceLayouts).where(eq(invoiceLayouts.id, id));
     if (l?.isDefault) throw new Error("De standaardopmaak kun je niet verwijderen. Maak eerst een andere opmaak standaard.");
@@ -47,7 +47,7 @@ export async function deleteLayout(fd: FormData) {
 
 export async function saveEmailTemplate(fd: FormData) {
   const id = fnum(fd, "rowId");
-  await run(`${B}#mail`, async () => {
+  await run("manage", `${B}#mail`, async () => {
     const kind = fstr(fd, "kind"), language = fstr(fd, "language");
     if (!["invoice", "reminder", "credit"].includes(kind) || !["nl", "en"].includes(language)) throw new Error("Ongeldige soort of taal");
     const values = { name: fstr(fd, "name") || "Mailtekst", kind, language, subject: fstr(fd, "subject"), body: String(fd.get("body") ?? ""), isDefault: fbool(fd, "isDefault") };
@@ -64,15 +64,15 @@ export async function saveEmailTemplate(fd: FormData) {
 }
 
 export async function deleteEmailTemplate(fd: FormData) {
-  await run(`${B}#mail`, async () => { await db.delete(emailTemplates).where(eq(emailTemplates.id, Number(fd.get("rowId")))); return `${B}#mail`; }, "Mailtekst verwijderd");
+  await run("manage", `${B}#mail`, async () => { await db.delete(emailTemplates).where(eq(emailTemplates.id, Number(fd.get("rowId")))); return `${B}#mail`; }, "Mailtekst verwijderd");
 }
 
 export async function deleteInvoiceTemplate(fd: FormData) {
-  await run(`${B}#inhoud`, async () => { await db.delete(invoiceTemplates).where(eq(invoiceTemplates.id, Number(fd.get("rowId")))); return `${B}#inhoud`; }, "Sjabloon verwijderd");
+  await run("manage", `${B}#inhoud`, async () => { await db.delete(invoiceTemplates).where(eq(invoiceTemplates.id, Number(fd.get("rowId")))); return `${B}#inhoud`; }, "Sjabloon verwijderd");
 }
 
 export async function renameInvoiceTemplate(fd: FormData) {
-  await run(`${B}#inhoud`, async () => {
+  await run("manage", `${B}#inhoud`, async () => {
     await db.update(invoiceTemplates).set({ name: fstr(fd, "name"), language: fstr(fd, "language") || null }).where(eq(invoiceTemplates.id, Number(fd.get("rowId"))));
     return `${B}#inhoud`;
   }, "Opgeslagen");
@@ -80,7 +80,7 @@ export async function renameInvoiceTemplate(fd: FormData) {
 
 /** Nieuwe concept-factuur op basis van een inhoudssjabloon. */
 export async function invoiceFromTemplate(fd: FormData) {
-  await run(`${B}#inhoud`, async () => {
+  await run("book", `${B}#inhoud`, async () => {
     const [tpl] = await db.select().from(invoiceTemplates).where(eq(invoiceTemplates.id, Number(fd.get("rowId"))));
     const contactId = fnum(fd, "contactId");
     if (!contactId) throw new Error("Kies een klant");

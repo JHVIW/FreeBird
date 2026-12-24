@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { CompanyAnchor } from "@/components/company-links";
+import Link from "@/components/company-links";
 import { between, desc } from "drizzle-orm";
 import { db } from "@/db";
 import { timeEntries } from "@/db/schema";
@@ -30,7 +31,7 @@ export default async function YearPage({ searchParams }: { searchParams: SP }) {
       <Top title={`Jaaroverzicht ${year}`} sub={`Winst uit onderneming${ongoing ? ` · stand ${fmtDate(t)}, jaar nog open` : ""}`}>
         <Link className="btn" href={`/jaar?y=${year - 1}`}>← {year - 1}</Link>
         {!ongoing ? <Link className="btn" href={`/jaar?y=${year + 1}`}>{year + 1} →</Link> : null}
-        <a className="btn" href={`/api/export/journaal?year=${year}`}><Icon name="down" />Journaal CSV</a>
+        <CompanyAnchor className="btn" href={`/api/export/journaal?year=${year}`}><Icon name="down" />Journaal CSV</CompanyAnchor>
       </Top>
       <Flash sp={sp} />
       <div className="kpis">

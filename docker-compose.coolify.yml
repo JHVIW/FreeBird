@@ -1,19 +1,9 @@
-# Compose-bestand voor Coolify (build pack "Docker Compose").
-# Coolify's eigen proxy regelt HTTPS, dus geen Caddy en geen poorten naar de host.
-# Domein instellen in Coolify bij service "web": https://boekhouding.jouwbedrijf.nl:3000
-# SERVICE_PASSWORD_POSTGRES en SERVICE_PASSWORD_64_SESSION genereert Coolify zelf.
-# Zelf invullen: APP_URL, ADMIN_PASSWORD_HASH_B64, APP_ENCRYPTION_KEY (zie README).
-
-x-app-env: &app-env
-  DATABASE_URL: postgres://freebird:${SERVICE_PASSWORD_POSTGRES}@db:5432/freebird
+# De beheerverbinding is alleen beschikbaar tijdens de migratie.
+# Gebruikersnamen en wachtwoorden worden in de migratiestap ingericht.
+x-common: &common
   DATA_DIR: /data
   APP_URL: ${APP_URL:?}
-  ADMIN_PASSWORD_HASH_B64: ${ADMIN_PASSWORD_HASH_B64:?}
-  SESSION_SECRET: ${SERVICE_PASSWORD_64_SESSION}
   APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?}
-  DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
-  DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
-  AGENT_API_TOKEN: ${AGENT_API_TOKEN:-}
   BUNQ_ENV: ${BUNQ_ENV:-production}
   BUNQ_CALLBACK_IP_CHECK: ${BUNQ_CALLBACK_IP_CHECK:-true}
 
@@ -32,14 +22,34 @@ services:
       interval: 5s
       retries: 10
 
+  migrate:
+    build: .
+    restart: "no"
+    command: ["npm", "run", "db:migrate"]
+    environment:
+      MIGRATION_DATABASE_URL: postgres://freebird:${SERVICE_PASSWORD_POSTGRES}@db:5432/freebird
+      FREEBIRD_WEB_PASSWORD: ${SERVICE_PASSWORD_WEB}
+      FREEBIRD_WORKER_PASSWORD: ${SERVICE_PASSWORD_WORKER}
+      FREEBIRD_AUTH_PASSWORD: ${SERVICE_PASSWORD_AUTH}
+      FREEBIRD_BACKUP_PASSWORD: ${SERVICE_PASSWORD_BACKUP}
+      FREEBIRD_LEGACY_CODE: ${FREEBIRD_LEGACY_CODE:-}
+      FREEBIRD_ADMIN_LOGIN: ${FREEBIRD_ADMIN_LOGIN:-beheerder}
+      ADMIN_PASSWORD_HASH_B64: ${ADMIN_PASSWORD_HASH_B64:?}
+    depends_on:
+      db: { condition: service_healthy }
+
   web:
     build: .
     restart: unless-stopped
-    environment: *app-env
+    environment:
+      <<: *common
+      DATABASE_URL: postgres://freebird_web:${SERVICE_PASSWORD_WEB}@db:5432/freebird
+      AUTH_DATABASE_URL: postgres://freebird_auth:${SERVICE_PASSWORD_AUTH}@db:5432/freebird
+      SESSION_SECRET: ${SERVICE_PASSWORD_64_SESSION}
     volumes:
       - files:/data
     depends_on:
-      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
@@ -50,7 +60,10 @@ services:
   worker:
     build: .
     restart: unless-stopped
-    environment: *app-env
+    environment:
+      <<: *common
+      FREEBIRD_PROCESS: worker
+      DATABASE_URL: postgres://freebird_worker:${SERVICE_PASSWORD_WORKER}@db:5432/freebird
     volumes:
       - files:/data
     command: ["npm", "run", "worker"]
@@ -61,22 +74,22 @@ services:
     image: postgres:16
     restart: unless-stopped
     environment:
-      PGPASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+      PGPASSWORD: ${SERVICE_PASSWORD_BACKUP}
     volumes:
       - backups:/backups
       - files:/data:ro
-    entrypoint: ["sh", "-c"]
+    entrypoint: ["sh", "-ec"]
     command:
       - |
         while true; do
           d=$$(date +%F)
-          pg_dump -h db -U freebird -Fc freebird > /backups/freebird-$$d.dump
+          pg_dump -h db -U freebird_backup -Fc freebird > /backups/freebird-$$d.dump
           tar czf /backups/bestanden-$$d.tgz -C /data .
           find /backups -mtime +30 -delete
           sleep 86400
         done
     depends_on:
-      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
 
 volumes:
   pgdata:

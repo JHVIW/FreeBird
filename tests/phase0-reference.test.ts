@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { db, sql } from "@/db";
+import { db } from "@/db";
+import { controlSql as sql } from "@/db/control";
 import { quarterOf } from "@/lib/dates";
 import { finalizeInvoice, saveDraft } from "@/lib/invoices";
 import { postEntry } from "@/lib/ledger";

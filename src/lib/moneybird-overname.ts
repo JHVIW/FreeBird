@@ -420,7 +420,7 @@ export async function runOvername(opts: { takeYear: boolean; fileQuarters: strin
     // doorlopende nummering: FreeBird gaat verder na het hoogste overgenomen nummer
     for (const [y, n] of seq) {
       await ex.insert(numberSequences).values({ key: `invoice-${y}`, next: n + 1 })
-        .onConflictDoUpdate({ target: numberSequences.key, set: { next: dsql`greatest(${numberSequences.next}, ${n + 1})` } });
+        .onConflictDoUpdate({ target: [numberSequences.companyId, numberSequences.key], set: { next: dsql`greatest(${numberSequences.next}, ${n + 1})` } });
     }
 
     // 4. inkoopfacturen en bonnen

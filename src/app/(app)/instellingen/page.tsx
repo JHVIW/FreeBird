@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { requireManagement } from "@/lib/request-scope";
+import Link from "@/components/company-links";
 import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { rules, fiscalParams, accounts, vatCodes, bankAccounts, jobRuns } from "@/db/schema";
@@ -16,6 +17,7 @@ import {
 export const metadata = { title: "Instellingen" };
 
 export default async function SettingsPage({ searchParams }: { searchParams: SP }) {
+  await requireManagement();
   const sp = await searchParams;
   const [company, inv, mail, bunq, general, ruleList, params, accs, codes, banks, jobs] = await Promise.all([
     getSetting("company"), getSetting("invoice"), getSetting("mail"), getSetting("bunq"), getSetting("general"),
@@ -27,7 +29,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
     db.select().from(jobRuns),
   ]);
   const years = [...new Set(params.map((p) => p.year))];
-  const aiFromEnv = !!process.env.DEEPSEEK_API_KEY;
 
   return (
     <>
@@ -178,7 +179,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
             <div className="ch"><h2>Algemeen</h2></div>
             <div className="cb stack">
               <div className="field"><label htmlFor="g-od">Startdatum administratie</label><input id="g-od" name="openingDate" type="date" defaultValue={general.openingDate} /><span className="hint">Banktransacties vóór deze datum worden niet geïmporteerd. Advies: 1 januari 2027.</span></div>
-              <div className="field"><label htmlFor="g-ak">DeepSeek API key</label><input id="g-ak" name="deepseekApiKey" type="password" autoComplete="off" placeholder={aiFromEnv ? "Ingesteld via DEEPSEEK_API_KEY" : hasSecret(general.deepseekApiKey) ? "•••••••• (laat leeg om te behouden)" : ""} /><span className="hint">Voor bonnen uitlezen, boekvoorstellen, controles en vragen. Maak een key op platform.deepseek.com.</span></div>
+              <p className="muted">AI, vrije SQL en de agent-API zijn in deze versie uitgeschakeld.</p>
               <div className="grid2">
                 <div className="field"><label htmlFor="g-mt">Moneybird API-token</label><input id="g-mt" name="moneybirdToken" type="password" autoComplete="off" placeholder={hasSecret(general.moneybirdToken) ? "••••••••" : ""} /></div>
                 <div className="field"><label htmlFor="g-ma">Moneybird administratie-id</label><input id="g-ma" name="moneybirdAdministrationId" defaultValue={general.moneybirdAdministrationId} /></div>

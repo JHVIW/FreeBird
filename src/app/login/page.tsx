@@ -26,8 +26,12 @@ export default async function LoginPage({ searchParams }: { searchParams: SP }) 
           <input type="hidden" name="next" value={str(sp.next) ?? "/"} />
           <div className="stack">
             <div className="field">
+              <label htmlFor="login">Gebruikersnaam</label>
+              <input id="login" name="login" type="text" autoComplete="username" required autoFocus />
+            </div>
+            <div className="field">
               <label htmlFor="pw">Wachtwoord</label>
-              <input id="pw" name="password" type="password" autoComplete="current-password" required autoFocus />
+              <input id="pw" name="password" type="password" autoComplete="current-password" required />
             </div>
             <button className="btn pri" type="submit">Inloggen</button>
           </div>

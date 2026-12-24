@@ -174,7 +174,7 @@ export async function fileVatPeriod(year: number, quarter: number) {
       entryId = await postEntry(ex, { date: to, description: `BTW-aangifte Q${quarter} ${year}`, sourceType: "vat_close", sourceId: `${year}-Q${quarter}`, lines });
     }
     await ex.insert(periods).values({ year, quarter, status: "filed", filedAt: new Date(), closingEntryId: entryId, totals: ret.rubrieken })
-      .onConflictDoUpdate({ target: [periods.year, periods.quarter], set: { status: "filed", filedAt: new Date(), closingEntryId: entryId, totals: ret.rubrieken } });
+      .onConflictDoUpdate({ target: [periods.companyId, periods.year, periods.quarter], set: { status: "filed", filedAt: new Date(), closingEntryId: entryId, totals: ret.rubrieken } });
     await audit("periods", `${year}-Q${quarter}`, "file", null, { payableRounded, entryId }, ex);
     return { entryId, payableCents: payableRounded };
   });

@@ -1,3 +1,4 @@
+import { activeScope } from "@/db/scope";
 import { and, eq, sql as dsql } from "drizzle-orm";
 import { db } from "@/db";
 import { jobRuns, mbItems } from "@/db/schema";
@@ -45,7 +46,7 @@ export async function fetchStatus() {
 
 async function progress(status: string, message: string) {
   await db.insert(jobRuns).values({ name: JOB, lastRunAt: new Date(), lastStatus: status, lastMessage: message.slice(0, 500) })
-    .onConflictDoUpdate({ target: jobRuns.name, set: { lastRunAt: new Date(), lastStatus: status, lastMessage: message.slice(0, 500) } });
+    .onConflictDoUpdate({ target: [jobRuns.companyId, jobRuns.name], set: { lastRunAt: new Date(), lastStatus: status, lastMessage: message.slice(0, 500) } });
 }
 
 /** Zet het ophalen in de wachtrij; de worker pakt het binnen een minuut op. */
@@ -84,7 +85,7 @@ async function upsertDoc(kind: string, d: MbDoc) {
 
 async function upsertRef(kind: string, mbId: string, raw: unknown, extra: { date?: string | null; number?: string | null } = {}) {
   await db.insert(mbItems).values({ kind, mbId, raw: raw as object, date: extra.date ?? null, number: extra.number ?? null, files: [] })
-    .onConflictDoUpdate({ target: [mbItems.kind, mbItems.mbId], set: { raw: raw as object, fetchedAt: new Date() } });
+    .onConflictDoUpdate({ target: [mbItems.companyId, mbItems.kind, mbItems.mbId], set: { raw: raw as object, fetchedAt: new Date() } });
 }
 
 /** Alle documenten van een soort, eerst met één brede periode; weigert Moneybird dat, dan per jaar. */
@@ -199,12 +200,13 @@ async function filesStep(step: (m: string) => Promise<void>) {
 }
 
 /** Worker: start een gevraagde of onderbroken run. Draait los, zodat andere taken doorgaan. */
-let active = false;
+const active = new Set<number>();
 export async function maybeRunFetch(): Promise<string> {
   const s = await fetchStatus();
-  if (active) return "loopt al";
+  const { companyId } = await activeScope();
+  if (active.has(companyId)) return "loopt al";
   if (!s.queued && !s.stale) return "niets te doen";
-  active = true;
-  void runFetch().finally(() => { active = false; });
+  active.add(companyId);
+  void runFetch().finally(() => { active.delete(companyId); });
   return s.stale ? "onderbroken run hervat" : "gestart";
 }

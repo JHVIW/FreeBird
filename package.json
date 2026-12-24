@@ -6,17 +6,20 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "prestart": "tsx --env-file-if-exists=.env.local scripts/phase1/check-runtime.ts",
     "start": "next start",
-    "worker": "tsx --env-file-if-exists=.env.local src/worker/index.ts",
+    "worker": "tsx --env-file-if-exists=.env.worker src/worker/index.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx --env-file-if-exists=.env.local src/db/migrate.ts",
-    "db:seed": "tsx --env-file-if-exists=.env.local src/db/seed.ts",
+    "db:migrate": "tsx --env-file-if-exists=.env.migrate src/db/migrate.ts",
+    "db:setup": "tsx --env-file-if-exists=.env.migrate scripts/phase1/setup.ts",
+    "db:seed": "tsx --env-file-if-exists=.env.migrate src/db/migrate.ts",
     "hash-password": "tsx scripts/hash-password.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "phase0:check": "tsx scripts/phase0/check.ts",
     "phase0:mix": "tsx scripts/phase0/mix.ts",
     "phase0:baseline": "tsx scripts/phase0/baseline.ts",
+    "phase1:http": "node scripts/phase1/http.mjs",
     "db:demo": "tsx --env-file-if-exists=.env.local scripts/demo-data.ts"
   },
   "dependencies": {

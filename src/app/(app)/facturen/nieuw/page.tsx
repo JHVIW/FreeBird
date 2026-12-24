@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/company-links";
 import { Top, Flash } from "@/components/ui";
 import { InvoiceEditor } from "@/components/invoice-editor";
 import { editorData } from "@/lib/editor-data";

@@ -1,5 +1,7 @@
 import { desc, eq } from "drizzle-orm";
-import { db, sql } from "@/db";
+import { db } from "@/db";
+import { bookSql as sql } from "@/db/runtime";
+import { legacyFixture } from "@/db/scope";
 import { aiResults } from "@/db/schema";
 import { aiJson, aiModel } from "./ai";
 import { today } from "./dates";
@@ -40,11 +42,13 @@ export function cleanQuery(q: string): string {
 }
 
 async function runReadOnly(query: string): Promise<{ columns: string[]; rows: Record<string, unknown>[] }> {
+  if (!legacyFixture()) throw new Error("Vrije SQL is uitgeschakeld.");
   const q = cleanQuery(query);
   const [role] = await sql`select 1 from pg_roles where rolname = 'freebird_ai'`;
   if (!role) throw new Error("De alleen-lezen-rol freebird_ai ontbreekt in de database. Draai de migraties met een gebruiker die rollen mag maken.");
   return sql.begin("read only", async (tx) => {
     await tx`set local role freebird_ai`;
+    await tx`set local freebird.company_id = '1'`;
     await tx`set local statement_timeout = '5s'`;
     const res = await tx.unsafe(`select * from (${q}) as antwoord limit 200`);
     const rows = [...res] as Record<string, unknown>[];

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { FilterForm } from "@/components/company-links";
+import Link from "@/components/company-links";
 import { and, asc, between, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { vatEntries, journalEntries, contacts } from "@/db/schema";
@@ -48,13 +49,13 @@ export default async function VatPage({ searchParams }: { searchParams: SP }) {
   return (
     <>
       <Top title={`BTW Q${quarter} ${year}`} sub={`${fmtDate(from)} t/m ${fmtDate(to)} · aangifte en betaling uiterlijk ${fmtDate(ret.deadline, true)}`}>
-        <form action="/btw" className="row">
+        <FilterForm action="/btw" className="row">
           <label htmlFor="per" className="lbl" style={{ position: "absolute", left: -9999 }}>Kwartaal</label>
           <select id="per" name="yq" className="inp" defaultValue={`${year}-${quarter}`} style={{ width: 140 }}>
             {quarters.map(({ y, q }) => <option key={`${y}-${q}`} value={`${y}-${q}`}>Q{q} {y}</option>)}
           </select>
           <button className="btn" type="submit">Toon</button>
-        </form>
+        </FilterForm>
       </Top>
       <Flash sp={sp} />
       {filed ? <div className="flash ok">Deze periode is aangegeven en vergrendeld op {ret.filedAt?.toLocaleDateString("nl-NL")}. Correcties boek je in een open periode.</div> : null}

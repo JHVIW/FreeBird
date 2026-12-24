@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/company-links";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { recurringInvoices, contacts } from "@/db/schema";

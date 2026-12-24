@@ -11,7 +11,7 @@ import { draftReceiptRequest } from "@/lib/ai-review";
 const ALLOWED = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif"];
 
 export async function uploadReceipts(fd: FormData) {
-  await run("/inkoop", async () => {
+  await run("book", "/inkoop", async () => {
     const files = fd.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
     if (!files.length) throw new Error("Kies een of meer bestanden");
     let last = 0;
@@ -26,7 +26,7 @@ export async function uploadReceipts(fd: FormData) {
 
 export async function bookReceiptAction(fd: FormData) {
   const id = Number(fd.get("rowId"));
-  await run(`/inkoop?id=${id}`, async () => {
+  await run("book", `/inkoop?id=${id}`, async () => {
     const total = parseEur(fstr(fd, "total"));
     if (total == null || total <= 0) throw new Error("Vul het totaalbedrag in");
     const vat = fstr(fd, "vat") ? parseEur(fstr(fd, "vat")) : null;
@@ -45,7 +45,7 @@ export async function bookReceiptAction(fd: FormData) {
 
 export async function markReceiptPrivateAction(fd: FormData) {
   const id = Number(fd.get("rowId"));
-  await run(`/inkoop?id=${id}`, async () => {
+  await run("book", `/inkoop?id=${id}`, async () => {
     const date = fstr(fd, "date");
     if (!date) throw new Error("Kies een betaaldatum");
     await markReceiptPrivate(id, date);
@@ -55,16 +55,16 @@ export async function markReceiptPrivateAction(fd: FormData) {
 
 export async function reparse(fd: FormData) {
   const id = Number(fd.get("rowId"));
-  await run(`/inkoop?id=${id}`, async () => { await parseReceipt(id); }, "Opnieuw uitgelezen");
+  await run("book", `/inkoop?id=${id}`, async () => { await parseReceipt(id); }, "Opnieuw uitgelezen");
 }
 
 export async function ignoreReceipt(fd: FormData) {
   const id = Number(fd.get("rowId"));
-  await run(`/inkoop`, async () => { await db.update(receipts).set({ status: "ignored" }).where(eq(receipts.id, id)); }, "Genegeerd");
+  await run("book", `/inkoop`, async () => { await db.update(receipts).set({ status: "ignored" }).where(eq(receipts.id, id)); }, "Genegeerd");
 }
 
 export async function pollNow() {
-  await run("/inkoop", async () => {
+  await run("book", "/inkoop", async () => {
     const r = await pollReceiptsMailbox();
     return { ok: r.skipped ? "IMAP is nog niet ingesteld" : `${r.imported} bijlage(n) opgehaald` };
   });
@@ -73,7 +73,7 @@ export async function pollNow() {
 export async function draftReceiptMail(fd: FormData) {
   const txId = Number(fd.get("txId"));
   const back = fstr(fd, "back") || "/inkoop?tab=ontbrekend";
-  await run(back, async () => {
+  await run("book", back, async () => {
     await draftReceiptRequest(txId);
     return { to: `${back.split("#")[0]}&mail=${txId}#mail-${txId}` };
   });

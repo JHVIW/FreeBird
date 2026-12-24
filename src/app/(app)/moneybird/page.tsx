@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { requireManagement } from "@/lib/request-scope";
+import Link from "@/components/company-links";
 import { asc, eq, sql as dsql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, mbItems, vatCodes } from "@/db/schema";
@@ -23,6 +24,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 export default async function MoneybirdPage({ searchParams }: { searchParams: SP }) {
+  await requireManagement();
   const sp = await searchParams;
   const [g, status, ai, counts, accs, codes, done] = await Promise.all([
     getSetting("general"), fetchStatus(), aiConfigured(),

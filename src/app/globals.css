@@ -318,3 +318,24 @@ details.more summary:hover { color: var(--brand); }
   .top > .row { width: 100%; }
   .top > .row > .btn { flex: 1; justify-content: center; }
 }
+
+/* De administratie blijft zichtbaar tijdens het invoeren en bevestigen. */
+.company-bar, .company-item, .company-picker .top {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px;
+}
+.company-bar {
+  position: sticky; top: 0; z-index: 8; margin-bottom: 22px; background: var(--brand-soft);
+  color: var(--brand-deep); padding: 11px 16px; border-bottom: 2px solid var(--brand); font-size: 14px;
+}
+.company-bar a { font-weight: 600; color: var(--brand-ink); text-underline-offset: 3px; }
+.company-picker { width: min(810px, 94vw); margin: clamp(24px, 8vh, 84px) auto; }
+.company-picker .stack { margin: 20px 0 34px; gap: 10px; }
+.company-item {
+  padding: 17px 20px; background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 12px; text-decoration: none; overflow-wrap: anywhere;
+}
+.company-item:is(:hover, :focus-visible) { border-color: var(--brand); background: var(--brand-wash); }
+.company-item span, .company-bar span { font-size: 13px; color: var(--ink-2); }
+.company-picker section { overflow-x: auto; margin: 20px 0; }
+.company-picker .row { flex-wrap: wrap; }
+.company-picker .inp { width: auto; }

@@ -1,3 +1,4 @@
+import { legacyFixture } from "@/db/scope";
 import { timingSafeEqual } from "node:crypto";
 import { sha256 } from "./crypto";
 
@@ -6,6 +7,7 @@ import { sha256 } from "./crypto";
  * Zonder token staat de API uit. Geeft een Response terug als de aanvraag geweigerd wordt.
  */
 export function agentDenied(req: Request): Response | null {
+  if (!legacyFixture()) return Response.json({ error: "Agent-API uitgeschakeld" }, { status: 503 });
   const token = process.env.AGENT_API_TOKEN;
   if (!token || token.length < 32) return Response.json({ error: "Agent-API staat uit (AGENT_API_TOKEN ontbreekt of is te kort)" }, { status: 503 });
   const given = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";

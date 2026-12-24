@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/company-links";
 import { asc, desc, eq, inArray, sql as dsql } from "drizzle-orm";
 import { db } from "@/db";
 import { bankTransactions, invoices, contacts, receipts, bankAccounts } from "@/db/schema";

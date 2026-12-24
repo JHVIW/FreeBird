@@ -17,4 +17,4 @@ RUN useradd -m freebird && mkdir -p /data && chown freebird /data
 COPY --from=build --chown=freebird /app ./
 USER freebird
 EXPOSE 3000
-CMD ["sh", "-c", "npm run db:migrate && npx next start -p 3000"]
+CMD ["npm", "start"]

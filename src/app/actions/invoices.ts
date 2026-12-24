@@ -31,7 +31,7 @@ function draftFromForm(fd: FormData) {
 export async function saveInvoice(fd: FormData) {
   const intent = fstr(fd, "intent");
   const back = fnum(fd, "rowId") ? `/facturen/${fnum(fd, "rowId")}` : "/facturen/nieuw";
-  await run(back, async () => {
+  await run("book", back, async () => {
     const d = draftFromForm(fd);
     if (!d.contactId) throw new Error("Kies een klant");
     if (!d.lines.length) throw new Error("Voeg minstens één regel toe");
@@ -60,28 +60,28 @@ export async function saveInvoice(fd: FormData) {
 
 export async function sendInvoiceAction(fd: FormData) {
   const id = Number(fd.get("rowId"));
-  await run(`/facturen/${id}`, async () => {
+  await run("book", `/facturen/${id}`, async () => {
     await sendInvoice(id, { to: fstr(fd, "to"), subject: fstr(fd, "subject"), body: String(fd.get("body") ?? "") }, fstr(fd, "kind") === "reminder" ? "reminder" : "invoice");
   }, "Verstuurd");
 }
 
 export async function creditInvoice(fd: FormData) {
   const id = Number(fd.get("rowId"));
-  await run(`/facturen/${id}`, async () => `/facturen/${await createCreditNote(id)}`, "Creditnota aangemaakt als concept");
+  await run("book", `/facturen/${id}`, async () => `/facturen/${await createCreditNote(id)}`, "Creditnota aangemaakt als concept");
 }
 
 export async function deleteInvoice(fd: FormData) {
   const id = Number(fd.get("rowId"));
-  await run(`/facturen/${id}`, async () => { await deleteDraft(id); return "/facturen"; }, "Concept verwijderd");
+  await run("book", `/facturen/${id}`, async () => { await deleteDraft(id); return "/facturen"; }, "Concept verwijderd");
 }
 
 export async function regenerate(fd: FormData) {
   const id = Number(fd.get("rowId"));
-  await run(`/facturen/${id}`, async () => { await generateArtifacts(id, { force: true }); }, "PDF en UBL opnieuw gemaakt");
+  await run("book", `/facturen/${id}`, async () => { await generateArtifacts(id, { force: true }); }, "PDF en UBL opnieuw gemaakt");
 }
 
 export async function saveRecurring(fd: FormData) {
-  await run("/facturen/terugkerend", async () => {
+  await run("book", "/facturen/terugkerend", async () => {
     const lines = parseLines(fd);
     if (!lines.length) throw new Error("Voeg minstens één regel toe");
     await db.insert(recurringInvoices).values({
@@ -92,7 +92,7 @@ export async function saveRecurring(fd: FormData) {
 }
 
 export async function toggleRecurring(fd: FormData) {
-  await run("/facturen/terugkerend", async () => {
+  await run("book", "/facturen/terugkerend", async () => {
     const id = Number(fd.get("rowId"));
     const [r] = await db.select().from(recurringInvoices).where(eq(recurringInvoices.id, id));
     await db.update(recurringInvoices).set({ active: !r.active }).where(eq(recurringInvoices.id, id));
@@ -100,7 +100,7 @@ export async function toggleRecurring(fd: FormData) {
 }
 
 export async function aiDraftInvoice(fd: FormData) {
-  await run("/facturen/nieuw", async () => {
+  await run("book", "/facturen/nieuw", async () => {
     const id = await draftInvoiceFromText(fstr(fd, "text"));
     return { to: `/facturen/${id}`, ok: "Concept gemaakt door AI. Controleer de regels voor je hem definitief maakt." };
   });

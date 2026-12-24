@@ -26,7 +26,7 @@ export async function syncAccounts() {
   const st = await getSetting("bunq");
   for (const a of active) {
     await db.insert(bankAccounts).values({ bunqAccountId: a.id, iban: normalizeIban(a.iban), name: a.description || "bunq", balanceCents: a.balanceCents, balanceAt: new Date() })
-      .onConflictDoUpdate({ target: bankAccounts.bunqAccountId, set: { iban: normalizeIban(a.iban), name: a.description || "bunq", balanceCents: a.balanceCents, balanceAt: new Date() } });
+      .onConflictDoUpdate({ target: [bankAccounts.companyId, bankAccounts.bunqAccountId], set: { iban: normalizeIban(a.iban), name: a.description || "bunq", balanceCents: a.balanceCents, balanceAt: new Date() } });
   }
   if (!st.monetaryAccountId && active.length) await setSetting("bunq", { monetaryAccountId: active[0].id });
   return active;

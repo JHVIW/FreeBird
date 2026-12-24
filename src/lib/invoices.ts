@@ -91,7 +91,7 @@ export async function nextNumber(tx: Executor, year: number): Promise<string> {
   const key = `invoice-${year}`;
   const rows = await tx.execute(dsql`
     insert into ${numberSequences} (key, next) values (${key}, 2)
-    on conflict (key) do update set next = ${numberSequences.next} + 1
+    on conflict (company_id, key) do update set next = ${numberSequences.next} + 1
     returning next - 1 as n`);
   const n = Number((rows as unknown as Array<{ n: number }>)[0].n);
   return `${year}-${String(n).padStart(4, "0")}`;

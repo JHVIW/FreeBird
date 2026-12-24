@@ -1,3 +1,4 @@
+import { legacyFixture } from "@/db/scope";
 import { getSetting } from "./settings";
 
 /**
@@ -12,6 +13,7 @@ export class AiError extends Error {}
 export type AiImage = { mime: string; data: Buffer };
 
 export async function aiKey(): Promise<string | null> {
+  if (!legacyFixture()) return null;
   if (process.env.DEEPSEEK_API_KEY) return process.env.DEEPSEEK_API_KEY;
   const g = await getSetting("general");
   return g.deepseekApiKey || null;
@@ -35,6 +37,7 @@ type Message = { role: "system" | "user" | "assistant"; content: string | ({ typ
  * dus het staat uit tenzij `think` is gezet; dan met lage inspanning.
  */
 export async function aiJson<T>(opts: { system: string; user: string; images?: AiImage[]; maxTokens?: number; temperature?: number; timeoutMs?: number; think?: boolean }): Promise<T> {
+  if (!legacyFixture()) throw new AiError("AI is uitgeschakeld voor meerdere administraties.");
   const key = await aiKey();
   if (!key) throw new AiError("Geen DeepSeek API key ingesteld (Instellingen › Algemeen)");
   const userContent: Message["content"] = opts.images?.length

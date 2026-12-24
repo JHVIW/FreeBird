@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { CompanyAnchor, FilterForm } from "@/components/company-links";
+import Link from "@/components/company-links";
 import { and, desc, eq, ilike, inArray, or, sql as dsql } from "drizzle-orm";
 import { db } from "@/db";
 import { mbItems } from "@/db/schema";
@@ -40,12 +41,12 @@ export default async function ArchivePage({ searchParams }: { searchParams: SP }
   return (
     <>
       <Top title="Moneybird-archief" sub={<><Link href="/moneybird">Moneybird</Link> / archief · alles wat uit Moneybird is opgehaald, voor de bewaarplicht van 7 jaar</>}>
-        <a className="btn" href="/api/moneybird/archief"><Icon name="down" />Alles downloaden (ZIP)</a>
+        <CompanyAnchor className="btn" href="/api/moneybird/archief"><Icon name="down" />Alles downloaden (ZIP)</CompanyAnchor>
       </Top>
       <section className="card">
         <div className="ch">
           <Tabs items={DOC_KINDS.map((k) => ({ href: qs({ kind: k.kind }), label: k.label, on: kind === k.kind }))} />
-          <form className="row" action="/moneybird/archief">
+          <FilterForm className="row" action="/moneybird/archief">
             <input type="hidden" name="kind" value={kind} />
             <select name="y" defaultValue={year ?? ""} className="inp" aria-label="Jaar" style={{ width: 100 }}>
               <option value="">Alle jaren</option>
@@ -53,7 +54,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: SP }
             </select>
             <input name="q" defaultValue={q} placeholder="Zoek nummer of relatie" className="inp" aria-label="Zoeken" style={{ width: 200 }} />
             <button className="btn sm" type="submit">Zoek</button>
-          </form>
+          </FilterForm>
         </div>
         {rows.length ? (
           <table className="t">
@@ -65,7 +66,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: SP }
                   <td><div style={{ fontWeight: 600 }}>{r.number ?? "—"}</div><div className="small muted">{r.contactName ?? ""}</div>{r.importNote ? <div className="small muted">{r.importNote}</div> : null}</td>
                   <td className="r"><Money cents={r.totalCents} /></td>
                   <td className="hide-sm">{r.state ? <Pill tone={r.state === "paid" ? "g" : r.state === "open" || r.state === "late" ? "a" : "n"}>{r.state}</Pill> : null}</td>
-                  <td className="small">{(r.files as MbFile[]).map((f, i) => f.fileId ? <div key={i}><a href={`/api/files/${f.fileId}`} target="_blank" rel="noreferrer">{f.name}</a></div> : <div key={i} className="muted">{f.name}{f.error ? " (mislukt)" : " (nog niet opgehaald)"}</div>)}</td>
+                  <td className="small">{(r.files as MbFile[]).map((f, i) => f.fileId ? <div key={i}><CompanyAnchor href={`/api/files/${f.fileId}`} target="_blank" rel="noreferrer">{f.name}</CompanyAnchor></div> : <div key={i} className="muted">{f.name}{f.error ? " (mislukt)" : " (nog niet opgehaald)"}</div>)}</td>
                   <td className="hide-sm small">{importedLink(r.importedAs)}</td>
                 </tr>
               ))}

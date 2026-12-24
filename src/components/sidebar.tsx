@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/company-links";
 import { usePathname } from "next/navigation";
 import { Icon } from "./icons";
 import { Wordmark } from "./logo";
@@ -21,20 +21,19 @@ const GROUPS: Item[][] = [
     { href: "/journaal", label: "Journaal", icon: "book", key: "" },
   ],
   [
-    { href: "/vraag", label: "Vraag het FreeBird", icon: "chat", key: "" },
     { href: "/instellingen", label: "Instellingen", icon: "gear", key: "" },
   ],
 ];
 
-export function Sidebar({ counts, footer, logout }: { counts: Record<string, number>; footer: React.ReactNode; logout: () => Promise<void> }) {
-  const path = usePathname();
+export function Sidebar({ counts, footer, logout, canManage }: { canManage: boolean; counts: Record<string, number>; footer: React.ReactNode; logout: () => Promise<void> }) {
+  const path = usePathname().replace(/^\/c\/\d+/, "") || "/";
   return (
     <nav className="side" aria-label="Hoofdmenu">
       <Link href="/" className="brand" aria-label="FreeBird, naar het overzicht"><Wordmark size={30} /></Link>
       {GROUPS.map((g, gi) => (
         <div key={gi} style={{ display: "contents" }}>
           {gi > 0 ? <div className="sep" role="presentation" /> : null}
-          {g.map((n) => {
+          {g.filter(n => n.href !== "/instellingen" || canManage).map((n) => {
             const on = n.href === "/" ? path === "/" : path.startsWith(n.href);
             const c = n.key ? counts[n.key] : 0;
             return (

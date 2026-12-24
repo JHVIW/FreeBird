@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { requireManagement } from "@/lib/request-scope";
+import { CompanyAnchor, CompanyFrame, CompanyImage } from "@/components/company-links";
+import Link from "@/components/company-links";
 import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { invoiceLayouts, invoiceTemplates, emailTemplates, contacts } from "@/db/schema";
@@ -23,6 +25,7 @@ const FONTS = [{ v: "Helvetica", l: "Helvetica" }, { v: "Times-Roman", l: "Times
 const KIND: Record<string, string> = { invoice: "Factuur", reminder: "Herinnering", credit: "Creditnota" };
 
 export default async function TemplatesPage({ searchParams }: { searchParams: SP }) {
+  await requireManagement();
   const sp = await searchParams;
   const [layouts, tpls, mails, cs] = await Promise.all([
     db.select().from(invoiceLayouts).orderBy(desc(invoiceLayouts.isDefault), asc(invoiceLayouts.name)),
@@ -53,7 +56,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: SP
                     <div className="row" style={{ gap: 8 }}><span style={{ width: 14, height: 14, borderRadius: 4, background: l.accentColor, display: "inline-block" }} /><span style={{ fontWeight: 600 }}>{l.name}</span>{l.isDefault ? <Pill tone="g">Standaard</Pill> : null}</div>
                     <div className="small muted">{STYLES.find((s) => s.v === l.style)?.l} · {l.font}{l.logoFileId ? " · met logo" : ""}</div>
                   </Link></td>
-                  <td className="r"><a className="btn sm" href={`/api/layouts/${l.id}/preview?lang=nl`} target="_blank" rel="noreferrer">NL</a> <a className="btn sm" href={`/api/layouts/${l.id}/preview?lang=en`} target="_blank" rel="noreferrer">EN</a></td>
+                  <td className="r"><CompanyAnchor className="btn sm" href={`/api/layouts/${l.id}/preview?lang=nl`} target="_blank" rel="noreferrer">NL</CompanyAnchor> <CompanyAnchor className="btn sm" href={`/api/layouts/${l.id}/preview?lang=en`} target="_blank" rel="noreferrer">EN</CompanyAnchor></td>
                 </tr>
               ))}
             </tbody></table>
@@ -70,7 +73,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: SP
               </div>
               <div className="field"><label htmlFor="l-logo">Logo (PNG of JPG, max 2 MB)</label><input id="l-logo" name="logo" type="file" accept="image/png,image/jpeg" /></div>
               {sel?.logoFileId ? (
-                <div className="row"><img src={`/api/files/${sel.logoFileId}`} alt="Huidig logo" style={{ maxHeight: 40, maxWidth: 160, objectFit: "contain" }} /><label className="check small"><input type="checkbox" name="removeLogo" /> Logo verwijderen</label></div>
+                <div className="row"><CompanyImage src={`/api/files/${sel.logoFileId}`} alt="Huidig logo" style={{ maxHeight: 40, maxWidth: 160, objectFit: "contain" }} /><label className="check small"><input type="checkbox" name="removeLogo" /> Logo verwijderen</label></div>
               ) : null}
               <div className="grid2">
                 <div className="field"><label htmlFor="l-fnl">Voettekst NL</label><input id="l-fnl" name="footerNl" defaultValue={sel?.footerNl ?? ""} placeholder="Leeg = bedrijfsgegevens" /></div>
@@ -88,7 +91,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: SP
         </div>
         <section className="card sticky" style={{ overflow: "hidden" }}>
           <div className="ch"><h2>Voorbeeld</h2><span className="small muted">Sla op om te verversen</span></div>
-          {sel ? <iframe className="pdf-frame" style={{ border: 0, borderRadius: 0, height: 760 }} src={`/api/layouts/${sel.id}/preview?lang=nl&v=${encodeURIComponent(JSON.stringify([sel.style, sel.accentColor, sel.font, sel.logoFileId, sel.footerNl]))}`} title="Voorbeeld van de opmaak" />
+          {sel ? <CompanyFrame className="pdf-frame" style={{ border: 0, borderRadius: 0, height: 760 }} src={`/api/layouts/${sel.id}/preview?lang=nl&v=${encodeURIComponent(JSON.stringify([sel.style, sel.accentColor, sel.font, sel.logoFileId, sel.footerNl]))}`} title="Voorbeeld van de opmaak" />
             : <Empty>Sla de opmaak op om een voorbeeld te zien.</Empty>}
         </section>
       </div>

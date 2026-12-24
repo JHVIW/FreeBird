@@ -1,3 +1,5 @@
+import { authorize, inScope, type Permission } from "@/db/scope";
+import { requestScope } from "./request-scope";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -14,10 +16,13 @@ export function withParam(path: string, key: string, value: string) {
  * Voert een server action uit en stuurt terug met ?ok= of ?error=.
  * fn mag een nieuw pad teruggeven (bijv. na aanmaken).
  */
-export async function run(back: string, fn: () => Promise<string | { to?: string; ok?: string } | void>, okMsg?: string): Promise<never> {
+export async function run(permission: Permission, back: string, fn: () => Promise<string | { to?: string; ok?: string } | void>, okMsg?: string): Promise<never> {
+  const scope = await requestScope(permission);
+  const prefix = "/c/" + scope.companyId;
   let target: string;
   try {
-    const r = await fn();
+    await authorize(scope);
+    const r = await inScope(scope, fn);
     const to = typeof r === "string" ? r : r?.to ?? back;
     const msg = typeof r === "object" && r?.ok ? r.ok : okMsg;
     target = msg ? withParam(to, "ok", msg) : to;
@@ -26,7 +31,7 @@ export async function run(back: string, fn: () => Promise<string | { to?: string
     target = withParam(back, "error", (e as Error).message || "Er ging iets mis");
   }
   revalidatePath("/", "layout");
-  redirect(target);
+  redirect(prefix + (target.startsWith("/") && !target.startsWith("//") ? target : ""));
 }
 
 export function fstr(fd: FormData, k: string): string {

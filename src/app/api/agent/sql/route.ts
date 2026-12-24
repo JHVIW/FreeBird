@@ -1,4 +1,4 @@
-import { sql } from "@/db";
+import { bookSql as sql } from "@/db/runtime";
 import { agentDenied } from "@/lib/agent-auth";
 
 export const runtime = "nodejs";

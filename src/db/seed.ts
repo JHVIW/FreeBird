@@ -1,4 +1,5 @@
-import { db } from "./index";
+import { control } from "./control";
+import { db, type Executor } from "./index";
 import { accounts, vatCodes, fiscalParams, invoiceLayouts, emailTemplates } from "./schema";
 import { eq } from "drizzle-orm";
 import { DEFAULT_EMAIL_TEMPLATES } from "../lib/i18n";
@@ -99,26 +100,31 @@ const PARAMS_2026: Record<string, { value: unknown; note?: string }> = {
   },
 };
 
-export async function seed() {
-  for (const a of ACCOUNTS) {
-    await db.insert(accounts).values({
-      code: a.code, name: a.name, type: a.type, ibCategory: a.ib ?? null, defaultVatCode: a.vat ?? null, system: a.system ?? false,
-    }).onConflictDoNothing();
-  }
+export async function seedShared() {
   for (const v of VAT_CODES) {
-    await db.insert(vatCodes).values({
+    await control.insert(vatCodes).values({
       code: v.code, name: v.name, direction: v.direction, rateBp: v.rateBp, kind: v.kind, rubriek: v.rubriek, invoiceNote: v.note ?? null, invoiceNoteEn: v.noteEn ?? null,
     }).onConflictDoNothing();
-    if (v.noteEn) await db.update(vatCodes).set({ invoiceNoteEn: v.noteEn }).where(eq(vatCodes.code, v.code));
+    if (v.noteEn) await control.update(vatCodes).set({ invoiceNoteEn: v.noteEn }).where(eq(vatCodes.code, v.code));
   }
-  for (const year of [2026, 2027]) {
-    for (const [key, p] of Object.entries(PARAMS_2026)) {
-      await db.insert(fiscalParams).values({ year, key, value: p.value, note: year === 2026 ? p.note ?? null : `Overgenomen van 2026, controleren` })
-        .onConflictDoNothing();
+}
+
+export async function seed(client: Executor = db) {
+  return client.transaction(async ex => {
+    for (const a of ACCOUNTS) {
+      await ex.insert(accounts).values({
+        code: a.code, name: a.name, type: a.type, ibCategory: a.ib ?? null, defaultVatCode: a.vat ?? null, system: a.system ?? false,
+      }).onConflictDoNothing();
     }
-  }
-  const layouts = await db.select().from(invoiceLayouts).limit(1);
-  if (!layouts.length) await db.insert(invoiceLayouts).values({ name: "Standaard", style: "klassiek", isDefault: true });
-  const mails = await db.select().from(emailTemplates).limit(1);
-  if (!mails.length) await db.insert(emailTemplates).values(DEFAULT_EMAIL_TEMPLATES.map((m) => ({ ...m, isDefault: true })));
+    for (const year of [2026, 2027]) {
+      for (const [key, p] of Object.entries(PARAMS_2026)) {
+        await ex.insert(fiscalParams).values({ year, key, value: p.value, note: year === 2026 ? p.note ?? null : `Overgenomen van 2026, controleren` })
+          .onConflictDoNothing();
+      }
+    }
+    const layouts = await ex.select().from(invoiceLayouts).limit(1);
+    if (!layouts.length) await ex.insert(invoiceLayouts).values({ name: "Standaard", style: "klassiek", isDefault: true });
+    const mails = await ex.select().from(emailTemplates).limit(1);
+    if (!mails.length) await ex.insert(emailTemplates).values(DEFAULT_EMAIL_TEMPLATES.map((m) => ({ ...m, isDefault: true })));
+  });
 }

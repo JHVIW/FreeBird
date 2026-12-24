@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { CompanyAnchor, FilterForm } from "@/components/company-links";
+import Link from "@/components/company-links";
 import { and, asc, desc, eq, ilike, or, sql as dsql } from "drizzle-orm";
 import { db } from "@/db";
 import { bankTransactions, bankAccounts, invoices, contacts, receipts, reconciliations, accounts, vatCodes, journalEntries } from "@/db/schema";
@@ -119,11 +120,11 @@ export default async function BankPage({ searchParams }: { searchParams: SP }) {
               { href: qs({ filter: "booked" }), label: "Geboekt", on: filter === "booked" },
               { href: qs({ filter: "all" }), label: "Alle", on: filter === "all" },
             ]} />
-            <form className="row" action="/bank">
+            <FilterForm className="row" action="/bank">
               <input type="hidden" name="filter" value={filter} />
               <label htmlFor="q" className="lbl" style={{ position: "absolute", left: -9999 }}>Zoeken</label>
               <input id="q" name="q" defaultValue={q} placeholder="Zoek naam of omschrijving" className="inp" style={{ width: 240 }} />
-            </form>
+            </FilterForm>
           </div>
           {anyPickable ? (
             <form id="bulk" action={bookSelectedAi} className="row wrap" style={{ padding: "10px 20px", borderBottom: "1px solid var(--head-line)" }}>
@@ -205,7 +206,7 @@ async function Detail({ tx, back, ai }: { tx: typeof bankTransactions.$inferSele
             ))}
             <form action={undoBooking}>{hidden}<button className="btn sm" type="submit"><Icon name="undo" />Ontkoppelen</button></form>
             {recs.some(({ r }) => r.targetType === "entry") && tx.amountCents < 0 ? (
-              tx.evidenceFileId ? <div className="small"><Icon name="check" /> <a href={`/api/files/${tx.evidenceFileId}`} target="_blank" rel="noreferrer">Bon/factuur bekijken</a></div> : (
+              tx.evidenceFileId ? <div className="small"><Icon name="check" /> <CompanyAnchor href={`/api/files/${tx.evidenceFileId}`} target="_blank" rel="noreferrer">Bon/factuur bekijken</CompanyAnchor></div> : (
                 <form action={attachEvidence} className="row wrap">
                   {hidden}
                   <label htmlFor="evf" className="small" style={{ fontWeight: 600 }}>Bon of factuur bijvoegen</label>

@@ -1,0 +1,44 @@
+{
+  "organizationId": 1,
+  "sourceCode": "H",
+  "name": "Voorbeeldgroep",
+  "users": [
+    {
+      "login": "beheerder",
+      "group": {
+        "pair": true,
+        "manage": true
+      },
+      "companies": [
+        {
+          "code": "H",
+          "book": true,
+          "close": true,
+          "export": true,
+          "manage": true
+        },
+        {
+          "code": "A",
+          "book": true,
+          "close": true,
+          "export": true,
+          "manage": true
+        },
+        {
+          "code": "B",
+          "book": true,
+          "close": true,
+          "export": true,
+          "manage": true
+        },
+        {
+          "code": "C",
+          "book": true,
+          "close": true,
+          "export": true,
+          "manage": true
+        }
+      ]
+    }
+  ]
+}

@@ -227,7 +227,7 @@ const BULK_JOB = "ai-bulk";
 
 async function recordBulk(status: string, message: string) {
   await db.insert(jobRuns).values({ name: BULK_JOB, lastRunAt: new Date(), lastStatus: status, lastMessage: message })
-    .onConflictDoUpdate({ target: jobRuns.name, set: { lastRunAt: new Date(), lastStatus: status, lastMessage: message } });
+    .onConflictDoUpdate({ target: [jobRuns.companyId, jobRuns.name], set: { lastRunAt: new Date(), lastStatus: status, lastMessage: message } });
 }
 
 /** Status van de achtergrondtaak die voorstellen maakt. "Bezig" verloopt na 5 minuten zonder voortgang (bijv. na een herstart). */

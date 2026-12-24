@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { CompanyAnchor, CompanyFrame } from "@/components/company-links";
+import Link from "@/components/company-links";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -62,8 +63,8 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
   return (
     <>
       <Top title={`${inv.creditOf ? "Creditnota" : "Factuur"} ${inv.number}`} sub={<><Link href="/facturen">Facturen</Link> / {contact.name} · {fmtDate(inv.issueDate)}</>}>
-        {inv.pdfFileId ? <a className="btn" href={`/api/files/${inv.pdfFileId}?download=1`}><Icon name="down" />PDF</a> : null}
-        {inv.ublFileId ? <a className="btn" href={`/api/files/${inv.ublFileId}?download=1`}><Icon name="down" />UBL</a> : null}
+        {inv.pdfFileId ? <CompanyAnchor className="btn" href={`/api/files/${inv.pdfFileId}?download=1`}><Icon name="down" />PDF</CompanyAnchor> : null}
+        {inv.ublFileId ? <CompanyAnchor className="btn" href={`/api/files/${inv.ublFileId}?download=1`}><Icon name="down" />UBL</CompanyAnchor> : null}
         {inv.status === "open" && !inv.creditOf ? <form action={creditInvoice}><input type="hidden" name="rowId" value={id} /><button className="btn" type="submit">Crediteren</button></form> : null}
         {late ? <Link className="btn" href={`/facturen/${id}?send=reminder`}><Icon name="mail" />Herinnering</Link> : null}
         <Link className="btn pri" href={`/facturen/${id}?send=1`}><Icon name="send" />{inv.sentAt ? "Opnieuw versturen" : "Versturen"}</Link>
@@ -71,7 +72,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
       <Flash sp={sp} />
       <div className="split">
         <section>
-          {inv.pdfFileId ? <iframe className="pdf-frame" src={`/api/files/${inv.pdfFileId}`} title={`PDF van factuur ${inv.number}`} /> : (
+          {inv.pdfFileId ? <CompanyFrame className="pdf-frame" src={`/api/files/${inv.pdfFileId}`} title={`PDF van factuur ${inv.number}`} /> : (
             <div className="card cb stack">
               <div>De PDF is nog niet gemaakt.</div>
               <form action={regenerate}><input type="hidden" name="rowId" value={id} /><button className="btn" type="submit">PDF en UBL maken</button></form>
@@ -89,7 +90,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
                 <dt>Vervaldatum</dt><dd>{fmtDate(inv.dueDate)}</dd>
                 <dt>Klant</dt><dd><Link href={`/klanten?id=${contact.id}`}>{contact.name}</Link></dd>
                 <dt>Taal</dt><dd>{inv.language === "en" ? "Engels" : "Nederlands"}</dd>
-                {inv.paymentUrl ? <><dt>Betaallink</dt><dd><a href={inv.paymentUrl} target="_blank" rel="noreferrer">{inv.paymentUrl.replace(/^https?:\/\//, "")}</a></dd></> : null}
+                {inv.paymentUrl ? <><dt>Betaallink</dt><dd><CompanyAnchor href={inv.paymentUrl} target="_blank" rel="noreferrer">{inv.paymentUrl.replace(/^https?:\/\//, "")}</CompanyAnchor></dd></> : null}
               </dl>
             </div>
           </section>

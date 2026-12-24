@@ -127,7 +127,7 @@ export async function setSetting<K extends keyof Map>(key: K, patch: Partial<Map
     }
   }
   await ex.insert(settings).values({ key, value: next })
-    .onConflictDoUpdate({ target: settings.key, set: { value: next, updatedAt: new Date() } });
+    .onConflictDoUpdate({ target: [settings.companyId, settings.key], set: { value: next, updatedAt: new Date() } });
 }
 
 export function hasSecret(v: unknown): boolean {

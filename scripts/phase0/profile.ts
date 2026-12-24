@@ -25,6 +25,7 @@ export const profileSchema = z.strictObject({
   entities: z.array(entity).min(1),
   ownership: z.array(z.strictObject({
     parent: id, subsidiary: id, shareBp: z.int().min(1).max(10_000).nullable(),
+    from: date.nullable().optional(), until: date.nullable().optional(),
   })),
   units: z.array(unit),
   costSharing: field,
@@ -38,6 +39,7 @@ export const profileSchema = z.strictObject({
     issue(["units"], "Dubbele eenheidscode");
 
   profile.ownership.forEach((o, i) => {
+    if (o.from && o.until && o.until <= o.from) issue(["ownership", i], "Ongeldige periode");
     if (!ids.has(o.parent) || !ids.has(o.subsidiary) || o.parent === o.subsidiary)
       issue(["ownership", i], "Ongeldige moeder of dochter");
   });

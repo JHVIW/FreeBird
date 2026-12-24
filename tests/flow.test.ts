@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
-import { db, sql } from "@/db";
+import { db } from "@/db";
+import { controlSql as sql } from "@/db/control";
 import { bankAccounts, bankTransactions, invoices, receipts, journalLines, vatEntries } from "@/db/schema";
 import { resetDb, makeContact } from "./db";
 import { saveDraft, finalizeInvoice, createCreditNote } from "@/lib/invoices";

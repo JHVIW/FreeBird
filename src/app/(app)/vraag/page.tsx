@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/company-links";
 import { Top, Flash, Empty } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { aiConfigured } from "@/lib/ai";

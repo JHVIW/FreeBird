@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { FilterForm } from "@/components/company-links";
+import Link from "@/components/company-links";
 import { and, asc, eq, ilike, or, sql as dsql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { contacts, invoices, accounts, vatCodes, journalLines, journalEntries, invoiceLayouts } from "@/db/schema";
@@ -52,7 +53,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: SP 
         <section className="card">
           <div className="ch">
             <Tabs items={[["klanten", "Klanten"], ["leveranciers", "Leveranciers"], ["alle", "Alle"]].map(([v, l]) => ({ href: qs({ tab: v }), label: l, on: tab === v }))} />
-            <form action="/klanten" className="row"><input type="hidden" name="tab" value={tab} /><input className="inp" name="q" defaultValue={q} placeholder="Zoek naam, e-mail of BTW" aria-label="Zoeken" style={{ width: 240 }} /></form>
+            <FilterForm action="/klanten" className="row"><input type="hidden" name="tab" value={tab} /><input className="inp" name="q" defaultValue={q} placeholder="Zoek naam, e-mail of BTW" aria-label="Zoeken" style={{ width: 240 }} /></FilterForm>
           </div>
           {list.length ? (
             <table className="t">

@@ -1,10 +1,19 @@
+# De beheerverbinding is alleen beschikbaar tijdens de migratie.
+# Gebruikersnamen en wachtwoorden worden in de migratiestap ingericht.
+x-common: &common
+  DATA_DIR: /data
+  APP_URL: ${APP_URL:?}
+  APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?}
+  BUNQ_ENV: ${BUNQ_ENV:-production}
+  BUNQ_CALLBACK_IP_CHECK: ${BUNQ_CALLBACK_IP_CHECK:-true}
+
 services:
   db:
     image: postgres:16
     restart: unless-stopped
     environment:
       POSTGRES_USER: freebird
-      POSTGRES_PASSWORD: freebird
+      POSTGRES_PASSWORD: ${FREEBIRD_OWNER_PASSWORD:?}
       POSTGRES_DB: freebird
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -13,30 +22,53 @@ services:
       interval: 5s
       retries: 10
 
+  migrate:
+    build: .
+    restart: "no"
+    command: ["npm", "run", "db:migrate"]
+    environment:
+      MIGRATION_DATABASE_URL: postgres://freebird:${FREEBIRD_OWNER_PASSWORD:?}@db:5432/freebird
+      FREEBIRD_WEB_PASSWORD: ${FREEBIRD_WEB_PASSWORD:?}
+      FREEBIRD_WORKER_PASSWORD: ${FREEBIRD_WORKER_PASSWORD:?}
+      FREEBIRD_AUTH_PASSWORD: ${FREEBIRD_AUTH_PASSWORD:?}
+      FREEBIRD_BACKUP_PASSWORD: ${FREEBIRD_BACKUP_PASSWORD:?}
+      FREEBIRD_LEGACY_CODE: ${FREEBIRD_LEGACY_CODE:-}
+      FREEBIRD_ADMIN_LOGIN: ${FREEBIRD_ADMIN_LOGIN:-beheerder}
+      ADMIN_PASSWORD_HASH_B64: ${ADMIN_PASSWORD_HASH_B64:?}
+    depends_on:
+      db: { condition: service_healthy }
+
   web:
     build: .
     restart: unless-stopped
-    env_file: .env
     environment:
-      DATABASE_URL: postgres://freebird:freebird@db:5432/freebird
-      DATA_DIR: /data
+      <<: *common
+      DATABASE_URL: postgres://freebird_web:${FREEBIRD_WEB_PASSWORD:?}@db:5432/freebird
+      AUTH_DATABASE_URL: postgres://freebird_auth:${FREEBIRD_AUTH_PASSWORD:?}@db:5432/freebird
+      SESSION_SECRET: ${SESSION_SECRET:?}
     volumes:
       - files:/data
     depends_on:
-      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
 
   worker:
     build: .
     restart: unless-stopped
-    env_file: .env
     environment:
-      DATABASE_URL: postgres://freebird:freebird@db:5432/freebird
-      DATA_DIR: /data
+      <<: *common
+      FREEBIRD_PROCESS: worker
+      DATABASE_URL: postgres://freebird_worker:${FREEBIRD_WORKER_PASSWORD:?}@db:5432/freebird
     volumes:
       - files:/data
     command: ["npm", "run", "worker"]
     depends_on:
-      web: { condition: service_started }
+      web: { condition: service_healthy }
 
   caddy:
     image: caddy:2
@@ -51,22 +83,22 @@ services:
     image: postgres:16
     restart: unless-stopped
     environment:
-      PGPASSWORD: freebird
+      PGPASSWORD: ${FREEBIRD_BACKUP_PASSWORD:?}
     volumes:
       - ./backups:/backups
       - files:/data:ro
-    entrypoint: ["sh", "-c"]
+    entrypoint: ["sh", "-ec"]
     command:
       - |
         while true; do
           d=$$(date +%F)
-          pg_dump -h db -U freebird -Fc freebird > /backups/freebird-$$d.dump
+          pg_dump -h db -U freebird_backup -Fc freebird > /backups/freebird-$$d.dump
           tar czf /backups/bestanden-$$d.tgz -C /data .
           find /backups -mtime +30 -delete
           sleep 86400
         done
     depends_on:
-      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
 
 volumes:
   pgdata:

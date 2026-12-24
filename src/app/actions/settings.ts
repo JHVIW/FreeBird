@@ -13,7 +13,7 @@ import { clearVatCache } from "@/lib/vat";
 const B = "/instellingen";
 
 export async function saveCompany(fd: FormData) {
-  await run(`${B}#bedrijf`, async () => {
+  await run("manage", `${B}#bedrijf`, async () => {
     await setSetting("company", {
       name: fstr(fd, "name"), address: fstr(fd, "address"), postcode: fstr(fd, "postcode"), city: fstr(fd, "city"), country: fstr(fd, "country") || "NL",
       kvk: fstr(fd, "kvk"), vatNumber: fstr(fd, "vatNumber").replace(/\s/g, "").toUpperCase(), iban: normalizeIban(fstr(fd, "iban")), bic: fstr(fd, "bic"),
@@ -23,7 +23,7 @@ export async function saveCompany(fd: FormData) {
 }
 
 export async function saveInvoiceSettings(fd: FormData) {
-  await run(`${B}#factuur`, async () => {
+  await run("manage", `${B}#factuur`, async () => {
     await setSetting("invoice", {
       paymentTermDays: fnum(fd, "paymentTermDays") ?? 30,
       reminderDays: fstr(fd, "reminderDays").split(/[,\s]+/).map(Number).filter((n) => Number.isFinite(n) && n > 0),
@@ -34,7 +34,7 @@ export async function saveInvoiceSettings(fd: FormData) {
 }
 
 export async function saveMail(fd: FormData) {
-  await run(`${B}#mail`, async () => {
+  await run("manage", `${B}#mail`, async () => {
     await setSetting("mail", {
       smtpHost: fstr(fd, "smtpHost"), smtpPort: fnum(fd, "smtpPort") ?? 465, smtpSecure: fbool(fd, "smtpSecure"), smtpUser: fstr(fd, "smtpUser"), smtpPass: fstr(fd, "smtpPass") || undefined,
       imapHost: fstr(fd, "imapHost"), imapPort: fnum(fd, "imapPort") ?? 993, imapSecure: fbool(fd, "imapSecure"), imapUser: fstr(fd, "imapUser"), imapPass: fstr(fd, "imapPass") || undefined,
@@ -45,7 +45,7 @@ export async function saveMail(fd: FormData) {
 }
 
 export async function testMail() {
-  await run(`${B}#mail`, async () => {
+  await run("manage", `${B}#mail`, async () => {
     await testSmtp();
     const folders = await testImap().catch((e) => { throw new Error(`SMTP werkt, IMAP niet: ${(e as Error).message}`); });
     const m = await getSetting("mail");
@@ -55,7 +55,7 @@ export async function testMail() {
 }
 
 export async function connectBunq(fd: FormData) {
-  await run(`${B}#bunq`, async () => {
+  await run("manage", `${B}#bunq`, async () => {
     const key = fstr(fd, "apiKey") || (await getSetting("bunq")).apiKey;
     if (!key) throw new Error("Vul je bunq API key in");
     await setupBunq(key, fstr(fd, "permittedIp") || undefined);
@@ -67,7 +67,7 @@ export async function connectBunq(fd: FormData) {
 }
 
 export async function bunqFullImport() {
-  await run(`${B}#bunq`, async () => {
+  await run("manage", `${B}#bunq`, async () => {
     await syncAccounts();
     const r = await importPayments({ full: true });
     return { ok: `${r.inserted} transacties geïmporteerd, ${r.autoBooked} automatisch geboekt` };
@@ -75,7 +75,7 @@ export async function bunqFullImport() {
 }
 
 export async function saveGeneral(fd: FormData) {
-  await run(`${B}#algemeen`, async () => {
+  await run("manage", `${B}#algemeen`, async () => {
     await setSetting("general", {
       openingDate: fstr(fd, "openingDate") || undefined, deepseekApiKey: fstr(fd, "deepseekApiKey") || undefined,
       moneybirdToken: fstr(fd, "moneybirdToken") || undefined, moneybirdAdministrationId: fstr(fd, "moneybirdAdministrationId") || undefined,
@@ -84,7 +84,7 @@ export async function saveGeneral(fd: FormData) {
 }
 
 export async function toggleRule(fd: FormData) {
-  await run(`${B}#regels`, async () => {
+  await run("manage", `${B}#regels`, async () => {
     const id = Number(fd.get("rowId"));
     const [r] = await db.select().from(rules).where(eq(rules.id, id));
     if (fstr(fd, "op") === "delete") await db.delete(rules).where(eq(rules.id, id));
@@ -94,7 +94,7 @@ export async function toggleRule(fd: FormData) {
 }
 
 export async function addRule(fd: FormData) {
-  await run(`${B}#regels`, async () => {
+  await run("manage", `${B}#regels`, async () => {
     const match = { counterpartyContains: fstr(fd, "counterparty") || undefined, descriptionContains: fstr(fd, "description") || undefined, iban: fstr(fd, "iban") ? normalizeIban(fstr(fd, "iban")) : undefined, direction: (fstr(fd, "direction") || undefined) as "in" | "out" | undefined };
     if (!match.counterpartyContains && !match.descriptionContains && !match.iban) throw new Error("Geef minstens één voorwaarde op");
     const kind = fstr(fd, "kind");
@@ -104,18 +104,18 @@ export async function addRule(fd: FormData) {
 }
 
 export async function saveParam(fd: FormData) {
-  await run(`${B}#fiscaal`, async () => {
+  await run("manage", `${B}#fiscaal`, async () => {
     const year = Number(fd.get("year")), key = fstr(fd, "key");
     let value: unknown;
     try { value = JSON.parse(fstr(fd, "value")); } catch { throw new Error("Waarde moet geldige JSON zijn (getal of object)"); }
     await db.insert(fiscalParams).values({ year, key, value, note: fstr(fd, "note") || null })
-      .onConflictDoUpdate({ target: [fiscalParams.year, fiscalParams.key], set: { value, note: fstr(fd, "note") || null } });
+      .onConflictDoUpdate({ target: [fiscalParams.companyId, fiscalParams.year, fiscalParams.key], set: { value, note: fstr(fd, "note") || null } });
     clearVatCache();
   }, "Parameter opgeslagen");
 }
 
 export async function copyParams(fd: FormData) {
-  await run(`${B}#fiscaal`, async () => {
+  await run("manage", `${B}#fiscaal`, async () => {
     const from = Number(fd.get("from")), to = from + 1;
     const rows = await db.select().from(fiscalParams).where(eq(fiscalParams.year, from));
     for (const r of rows) {
@@ -127,7 +127,7 @@ export async function copyParams(fd: FormData) {
 }
 
 export async function addAccount(fd: FormData) {
-  await run(`${B}#grootboek`, async () => {
+  await run("manage", `${B}#grootboek`, async () => {
     const code = fstr(fd, "code");
     if (!/^\d{4}$/.test(code)) throw new Error("Code moet 4 cijfers zijn");
     await db.insert(accounts).values({ code, name: fstr(fd, "name"), type: fstr(fd, "type") as "expense", ibCategory: fstr(fd, "ib") || null, defaultVatCode: fstr(fd, "vat") || null });

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { CompanyAnchor, CompanyFrame, CompanyImage } from "@/components/company-links";
+import Link from "@/components/company-links";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { receipts, contacts, accounts, vatCodes, bankTransactions, files } from "@/db/schema";
@@ -105,8 +106,8 @@ async function ReceiptDetail({ r }: { r: typeof receipts.$inferSelect }) {
     <aside className="card sticky">
       <div className="ch"><h2>{sup?.name ?? p.supplierName ?? "Bon"}{p.invoiceNumber ? ` · ${p.invoiceNumber}` : ""}</h2><Pill tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Pill></div>
       <div className="cb stack">
-        {file ? (isImg ? <img src={`/api/files/${file.id}`} alt={`Bon ${file.filename}`} style={{ width: "100%", maxHeight: 420, objectFit: "contain", background: "var(--soft)", borderRadius: 8 }} />
-          : <iframe src={`/api/files/${file.id}`} title={`Bon ${file.filename}`} style={{ width: "100%", height: 420, border: "1px solid var(--line)", borderRadius: 8 }} />) : null}
+        {file ? (isImg ? <CompanyImage src={`/api/files/${file.id}`} alt={`Bon ${file.filename}`} style={{ width: "100%", maxHeight: 420, objectFit: "contain", background: "var(--soft)", borderRadius: 8 }} />
+          : <CompanyFrame src={`/api/files/${file.id}`} title={`Bon ${file.filename}`} style={{ width: "100%", height: 420, border: "1px solid var(--line)", borderRadius: 8 }} />) : null}
         {r.autoNote ? <div className={`box ${r.status === "booked" ? "ok" : "plain"}`}><div className="t">Inbox</div><div className="small">{r.autoNote}</div></div> : null}
         {r.error ? <div className="box warn"><div className="t">Uitlezen mislukt</div><div className="small">{r.error}</div></div> : null}
 
@@ -203,7 +204,7 @@ async function Missing({ sp }: { sp: Awaited<SP> }) {
                         <div className="t">Concept-mail{draft.to ? ` aan ${draft.to}` : ""}</div>
                         <div style={{ fontWeight: 600 }}>{draft.subject}</div>
                         <textarea readOnly defaultValue={draft.body} rows={8} className="inp" aria-label="Tekst van de mail" style={{ width: "100%" }} />
-                        <a className="btn sm" href={`mailto:${draft.to ?? ""}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}`}><Icon name="mail" />Openen in mail</a>
+                        <CompanyAnchor className="btn sm" href={`mailto:${draft.to ?? ""}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}`}><Icon name="mail" />Openen in mail</CompanyAnchor>
                       </div>
                     ) : null}
                   </td>

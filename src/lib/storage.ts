@@ -1,3 +1,4 @@
+import { activeScope, authorize, AccessDenied } from "@/db/scope";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -11,10 +12,13 @@ function dataDir() {
 }
 
 export async function storeFile(buf: Buffer, filename: string, mime: string, ex: Executor = db) {
+  const scope = await activeScope();
+  await authorize(scope);
+  if (scope.origin === "web" && ["read", "export"].includes(scope.permission)) throw new AccessDenied();
   const id = randomUUID();
   const year = new Date().getFullYear();
   const safe = filename.replace(/[^\w.\-]+/g, "_").slice(-80) || "bestand";
-  const rel = path.join("files", String(year), `${id}-${safe}`);
+  const rel = path.join("companies", String(scope.companyId), "files", String(year), `${id}-${safe}`);
   const abs = path.join(dataDir(), rel);
   await mkdir(path.dirname(abs), { recursive: true });
   await writeFile(abs, buf, { flag: "wx" });

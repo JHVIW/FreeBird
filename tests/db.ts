@@ -1,5 +1,9 @@
+import { control } from "@/db/control";
+import { useSingleCompanyFixture } from "@/db/scope";
+import { seedShared } from "@/db/seed";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { db, sql } from "@/db";
+import { db } from "@/db";
+import { controlSql as sql } from "@/db/control";
 import { seed } from "@/db/seed";
 import { setSetting } from "@/lib/settings";
 import { clearVatCache } from "@/lib/vat";
@@ -7,7 +11,9 @@ import { contacts } from "@/db/schema";
 
 export async function resetDb() {
   await sql.unsafe(`drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public;`);
-  await migrate(db, { migrationsFolder: "./drizzle" });
+  await migrate(control, { migrationsFolder: "./drizzle" });
+  useSingleCompanyFixture();
+  await seedShared();
   await seed();
   clearVatCache();
   await setSetting("company", {

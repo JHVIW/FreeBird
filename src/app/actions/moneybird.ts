@@ -6,18 +6,18 @@ import { suggestMapping, saveMapping, runOvername, undoOvername } from "@/lib/mo
 const B = "/moneybird";
 
 export async function mbFetchAction() {
-  await run(B, async () => ({ ok: (await requestFetch()) ? "Ophalen gestart. Dit loopt op de achtergrond; je kunt de pagina sluiten." : "Het ophalen loopt al" }));
+  await run("manage", B, async () => ({ ok: (await requestFetch()) ? "Ophalen gestart. Dit loopt op de achtergrond; je kunt de pagina sluiten." : "Het ophalen loopt al" }));
 }
 
 export async function mbSuggestMapping() {
-  await run(`${B}#koppeling`, async () => {
+  await run("manage", `${B}#koppeling`, async () => {
     const r = await suggestMapping();
     return { ok: r.ledger || r.tax ? `AI koppelde ${r.ledger} rekening(en) en ${r.tax} tarief/tarieven. Controleer ze.` : "Alles was al gekoppeld" };
   });
 }
 
 export async function mbSaveMapping(fd: FormData) {
-  await run(`${B}#koppeling`, async () => {
+  await run("manage", `${B}#koppeling`, async () => {
     const ledger: Record<string, string> = {}, tax: Record<string, string> = {};
     for (const [k, v] of fd.entries()) {
       if (typeof v !== "string" || !v) continue;
@@ -29,7 +29,7 @@ export async function mbSaveMapping(fd: FormData) {
 }
 
 export async function mbRunOvername(fd: FormData) {
-  await run(`${B}#overnemen`, async () => {
+  await run("manage", `${B}#overnemen`, async () => {
     if (!fbool(fd, "confirm")) throw new Error("Vink aan dat je het voorbeeld hebt gecontroleerd");
     const r = await runOvername({ takeYear: fbool(fd, "takeYear"), fileQuarters: fd.getAll("quarters").map(String) });
     return { ok: `Overgenomen: ${r.entries} boekingen, ${r.invoices} facturen, ${r.receipts} inkoopdocumenten${r.evidence ? `, ${r.evidence} als bewijs gekoppeld` : ""}${r.skipped ? `, ${r.skipped} overgeslagen` : ""}` };
@@ -37,7 +37,7 @@ export async function mbRunOvername(fd: FormData) {
 }
 
 export async function mbUndo(fd: FormData) {
-  await run(`${B}#overnemen`, async () => {
+  await run("manage", `${B}#overnemen`, async () => {
     if (fstr(fd, "confirm") !== "on") throw new Error("Vink aan dat je de overname ongedaan wilt maken");
     await undoOvername();
   }, "Overname ongedaan gemaakt. Het archief blijft bewaard.");

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { CompanyAnchor, FilterForm } from "@/components/company-links";
+import Link from "@/components/company-links";
 import { and, desc, eq, ilike, or, sql as dsql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { invoices, contacts } from "@/db/schema";
@@ -40,7 +41,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: SP 
       <Top title="Facturen" sub={`Verkoopfacturen ${year}`}>
         <Link className="btn" href="/facturen/sjablonen"><Icon name="inv" />Sjablonen</Link>
         <Link className="btn" href="/facturen/terugkerend"><Icon name="refresh" />Terugkerend</Link>
-        <a className="btn" href={`/api/export/facturen?year=${year}`}><Icon name="down" />CSV {year}</a>
+        <CompanyAnchor className="btn" href={`/api/export/facturen?year=${year}`}><Icon name="down" />CSV {year}</CompanyAnchor>
         <Link className="btn pri" href="/facturen/nieuw"><Icon name="plus" />Nieuwe factuur</Link>
       </Top>
       <Flash sp={sp} />
@@ -53,7 +54,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: SP 
       <section className="card">
         <div className="ch">
           <Tabs items={[["all", "Alle"], ["draft", "Concept"], ["open", "Openstaand"], ["late", "Te laat"], ["paid", "Betaald"]].map(([v, l]) => ({ href: qs({ status: v }), label: l, on: status === v }))} />
-          <form action="/facturen" className="row"><input type="hidden" name="status" value={status} /><input type="hidden" name="y" value={year} /><input name="q" defaultValue={q} className="inp" placeholder="Zoek klant of nummer" aria-label="Zoeken" style={{ width: 240 }} /></form>
+          <FilterForm action="/facturen" className="row"><input type="hidden" name="status" value={status} /><input type="hidden" name="y" value={year} /><input name="q" defaultValue={q} className="inp" placeholder="Zoek klant of nummer" aria-label="Zoeken" style={{ width: 240 }} /></FilterForm>
         </div>
         {rows.length ? (
           <table className="t">

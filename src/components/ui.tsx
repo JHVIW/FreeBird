@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/company-links";
 import { formatEur } from "@/lib/money";
 
 export function Money({ cents, sign, className }: { cents: number | null | undefined; sign?: boolean; className?: string }) {

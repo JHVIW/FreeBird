@@ -3,7 +3,9 @@
  * Gebruik: DATABASE_URL=... npx tsx scripts/demo-data.ts
  */
 import { sql as dsql } from "drizzle-orm";
-import { db, sql } from "../src/db";
+import { db } from "../src/db";
+import { closeRuntime } from "../src/db/runtime";
+import { inScope } from "../src/db/scope";
 import { contacts, bankAccounts, bankTransactions, receipts, rules, timeEntries, assets } from "../src/db/schema";
 import { setSetting } from "../src/lib/settings";
 import { saveDraft, finalizeInvoice } from "../src/lib/invoices";
@@ -97,7 +99,7 @@ async function main() {
   await runDepreciation("2026-09");
   await runMatching();
   console.log("Demo-data geladen");
-  await sql.end();
+  await closeRuntime();
 }
 
-main().catch(async (e) => { console.error(e); await sql.end(); process.exit(1); });
+inScope({ companyId: Number(process.env.FREEBIRD_DEMO_COMPANY_ID ?? 1), origin: "demo" }, main).catch(async (e) => { console.error(e); await closeRuntime(); process.exit(1); });

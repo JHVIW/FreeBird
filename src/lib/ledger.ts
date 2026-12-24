@@ -1,5 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { Executor } from "@/db";
+import { audit } from "./audit";
+import { db, type Executor } from "@/db";
 import { accounts, journalEntries, journalLines, vatEntries, periods } from "@/db/schema";
 import { quarterOf } from "./dates";
 
@@ -33,6 +34,7 @@ export async function isMoneybirdLocked(ex: Executor, date: string) {
 
 /** Boekt een journaalpost. Moet binnen een transactie worden aangeroepen als er meer gebeurt. */
 export async function postEntry(ex: Executor, e: PostEntry): Promise<number> {
+  if (ex === db) return db.transaction(tx => postEntry(tx, e));
   const lines = e.lines.filter((l) => l.amountCents !== 0);
   if (lines.length < 2) throw new LedgerError("Een boeking heeft minstens twee regels nodig");
   for (const l of lines) if (!Number.isInteger(l.amountCents)) throw new LedgerError("Bedragen moeten hele centen zijn");
@@ -63,11 +65,14 @@ export async function postEntry(ex: Executor, e: PostEntry): Promise<number> {
       countryEvidence: v.countryEvidence ?? null,
     })));
   }
+  if (e.reversalOf != null)
+    await audit("journal_entries", entry.id, "reverse", { entryId: e.reversalOf }, { reason: e.description }, ex);
   return entry.id;
 }
 
 /** Tegenboeking op een (open) datum. Kopieert ook de BTW-regels met omgekeerd teken. */
 export async function reverseEntry(ex: Executor, entryId: number, date: string, description?: string): Promise<number> {
+  if (ex === db) return db.transaction(tx => reverseEntry(tx, entryId, date, description));
   const [orig] = await ex.select().from(journalEntries).where(eq(journalEntries.id, entryId));
   if (!orig) throw new LedgerError("Boeking niet gevonden");
   const ls = await ex.select({ l: journalLines, code: accounts.code }).from(journalLines)

@@ -1,4 +1,4 @@
-import { sql } from "@/db";
+import { serviceQuery as sql } from "@/db/runtime";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
