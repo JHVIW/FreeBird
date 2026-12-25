@@ -20,6 +20,7 @@ const GROUPS: Item[][] = [
     { href: "/maand", label: "Maandafsluiting", icon: "book", key: "" },
     { href: "/onderling", label: "Onderlinge boekingen", icon: "book", key: "" },
     { href: "/jaar", label: "Jaaroverzicht", icon: "chart", key: "" },
+    { href: "/groep", label: "Groep en VPB", icon: "chart", key: "" },
     { href: "/journaal", label: "Journaal", icon: "book", key: "" },
   ],
   [

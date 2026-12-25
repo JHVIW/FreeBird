@@ -26,6 +26,7 @@ export const serviceCodes = {
 };
 export const labels: Record<string,string> = {
   fee: "Managementfee", cost: "Kostendeling", interest: "Rente", loan: "Lening", payment: "Betaling", reversal: "Tegenboeking", vat: "Btw-verrekening",
+  vpb: "VPB-verrekening",
 };
 export function monthDates(month: string) {
   const start = monthString.parse(month) + "-01";
@@ -210,7 +211,7 @@ async function resolve(tx: Tx, s: number, v: Request) {
   }
   if (v.kind==="reversal") {
     const p = await pairById(tx,s,v.reversalOf);
-    if (p.kind==="reversal" || p.kind==="vat" || v.date<p.date) throw new LedgerError("Kies een originele boeking en een geldige correctiedatum.");
+    if (p.kind==="reversal" || p.kind==="vat" || p.kind==="vpb" || v.date<p.date) throw new LedgerError("Kies een originele boeking en een geldige correctiedatum.");
     const data = { ...blank, ...v, buyerId:p.buyerId, amount:p.amount, reference:p.reference, service:p.service,
       key:"reversal:"+p.id, origin:"correction" };
     return { data, original:p };

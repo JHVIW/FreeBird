@@ -16,7 +16,7 @@ export type PostVat = {
 export type PostEntry = {
   date: string; description: string; sourceType: string; sourceId?: string | number | null;
   lines: PostLine[]; vat?: PostVat[]; reversalOf?: number | null;
-  /** Alleen voor de BTW-afsluitboeking van een periode die op dat moment wordt vergrendeld. */
+  /** Jaarafsluiting. De database controleert ook het dossier en de toegestane rekeningen. */
   allowLockedPeriod?: boolean;
 };
 
@@ -81,6 +81,7 @@ export async function reverseEntry(ex: Executor, entryId: number, date: string, 
   if (ex === db) return db.transaction(tx => reverseEntry(tx, entryId, date, description));
   const [orig] = await ex.select().from(journalEntries).where(eq(journalEntries.id, entryId));
   if (!orig) throw new LedgerError("Boeking niet gevonden");
+  if (orig.sourceType==="group_vpb") throw new LedgerError("Heropen de jaarafsluiting via het groepsdossier.");
   if (orig.sourceType.startsWith("group_vat")) throw new LedgerError("Gebruik het dossier van de btw-eenheid voor een correctie.");
   if (orig.sourceType === "intercompany") throw new LedgerError("Corrigeer beide zijden samen via Onderlinge boekingen.");
   const ls = await ex.select({ l: journalLines, code: accounts.code }).from(journalLines)

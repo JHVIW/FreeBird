@@ -76,7 +76,7 @@ describe("FB-02 referentiecijfers in centen", () => {
     expect(report.rubrieken.find(r => r.code === "1b")).toMatchObject({ baseCents: 7000, vatCents: 630 });
     expect(report.rubrieken.find(r => r.code === "1a")).toMatchObject({ baseCents: 3000, vatCents: 630 });
     expect(report.payableExactCents).toBe(1260);
-  }, 20_000);
+  }, 60_000); // Inclusief het opbouwen van alle tabellen en periodecontroles, zoals de kwartaalproef.
 
   it("jaar: de fees vallen weg en de bijtelling telt één keer mee", () => {
     const { accounts, addBackCents, expected } = data.year;

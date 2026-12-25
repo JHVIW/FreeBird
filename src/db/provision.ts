@@ -49,7 +49,7 @@ export async function provision(sql: Sql, accounts: ReturnType<typeof credential
       } else if (kind === "auth") {
         await tx`grant select (id,login,session_version,active) on users to ${role}`;
         await tx`grant select on companies, organizations, organization_members, company_members, fiscal_units,
-          fiscal_unit_members to ${role}`;
+          fiscal_unit_members, ownership to ${role}`;
         await tx`grant execute on function public.freebird_login(text) to ${role}`;
       } else {
         await tx`grant freebird_company to ${role} with inherit false, set true`;

@@ -12,6 +12,8 @@ Een uitzondering blijft nodig voor de bestaande functie om een Moneybird-overnam
 
 ## Uitwerking per fase
 
+De [jaarafsluiting uit fase 5](../fase-5/README.md) past het afsluitprincipe uit Daelder toe op de gehele groep. De database bewaart een versie per besluit en beschermt alle deelnemende boeken. Bij heropening legt FreeBird de reden en de tegenboekingen vast. De controle op het oorspronkelijke versienummer voorkomt een dubbele VPB-last bij gelijktijdige verzoeken.
+
 De [gezamenlijke btw-aangifte uit fase 4](../fase-4/README.md) bewaart de bronregels en bedragen per BV. Bij opnieuw indienen met dezelfde invoer blijft de eerdere registratie staan. De databasetest controleert dat een fout in de laatste BV alle boekingen van die stap terugdraait. De VPB en de volledige jaarafsluiting volgen afzonderlijk.
 
 De [bankimport en maandafsluiting uit fase 2](../fase-2/README.md) en de [gekoppelde journaalposten uit fase 3](../fase-3/README.md) passen deze controles toe. De rechtenproef omvat ook de nieuwe tabellen. De onderlinge route bewaart een verzoek per BV-paar en de twee journaalverwijzingen samen met het resultaat. De volledige groepsafsluiting volgt in een latere fase.
@@ -35,4 +37,4 @@ Bij € 800 en € 200 aan betaalde inkoop-btw toont de analyse 80% en 20%. Dat 
 
 ## Later
 
-Stel MCP en AI uit. Als er later een koppeling komt, begin met alleen lezen per administratie, afzonderlijke rechten en logging. Houd vrije SQL, afsluiten, beheer en het definitief boeken van interne paren buiten die toegang. Voor de VPB blijven consolidatie, eliminaties en belastingverdeling afzonderlijke taken.
+Stel MCP en AI uit. Als er later een koppeling komt, begin met alleen lezen per administratie, afzonderlijke rechten en logging. Houd vrije SQL, afsluiten, beheer en het definitief boeken van interne paren buiten die toegang. Houd voor de VPB berekenen, goedkeuren en definitief boeken gescheiden.

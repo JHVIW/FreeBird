@@ -1,5 +1,7 @@
 > **Ontwikkeltak voor meerdere administraties**
 >
+> [Fase 5](docs/fase-5/README.md) voegt het groepsjaar, de consolidatie en het VPB-dossier toe. Controleer de eigendomsverhoudingen, de fiscale deelnames en de verdeling op een proefkopie. Verwerk de jaarafsluiting vóór het interne maandslot van december.
+>
 > [Fase 4](docs/fase-4/README.md) brengt de kwartaalaangifte van de btw-eenheid, de onderlinge verrekening en de analyse van betaalde inkoop-btw samen. Gebruik de [Nederlandse proefset](tests/fixtures/nl-q1-2026/README.md) om aangifte en banksaldi te controleren.
 >
 > [Fase 3](docs/fase-3/README.md) voegt onderlinge boekingen, voorstellen voor managementfees en kostenverdeling, bankkoppelingen en de saldocontrole toe. Controleer de deelnamedata en de landinstellingen van iedere BV op een proefkopie.
