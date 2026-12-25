@@ -180,7 +180,7 @@ it("scheidt CSV en downloads bij dezelfde sessie in twee tabbladen", async () =>
 it("toetst de effectieve tabelrechten en de BV-grens voor elke tabel, inclusief nieuwe tabellen", async () => {
   const control = ["users", "company_members", "organization_members", "companies", "organizations",
     "fiscal_units", "fiscal_unit_members", "ownership"];
-  const append = ["month_closures", "accounts", "files", "journal_lines", "vat_entries", "invoice_events", "assets",
+  const append = ["intercompany_agreements", "intercompany_transactions", "month_closures", "accounts", "files", "journal_lines", "vat_entries", "invoice_events", "assets",
     "asset_depreciations", "audit_log", "ai_results"];
   const change = ["fiscal_params", "contacts", "recurring_invoices", "number_sequences", "bank_accounts",
     "bank_transactions", "job_runs", "mb_items"];

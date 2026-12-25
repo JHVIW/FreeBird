@@ -97,7 +97,59 @@ export const receiptStatus = pgEnum("receipt_status", ["new", "parsed", "booked"
 export const bankTxStatus = pgEnum("bank_tx_status", ["open", "booked", "ignored"]);
 export const periodStatus = pgEnum("period_status", ["open", "filed"]);
 
-/** Grootboekrekeningen (RGS-light). */
+// Elk contractdeel heeft één tegenpartij. Het totaal en de verdeelsleutel blijven herleidbaar.
+const pairColumns = () => ({
+  id: serial("id").primaryKey(),
+  sellerId: integer("seller_id").notNull().references(() => companies.id),
+  buyerId: integer("buyer_id").notNull().references(() => companies.id),
+  reference: text("reference").notNull(),
+  kind: text("kind").notNull(),
+  amount: cents("amount_cents").notNull(),
+  actor: text("actor").notNull().default(sql`current_setting('freebird.actor',true)`),
+  createdAt: created(),
+});
+export const agreements = pgTable("intercompany_agreements", {
+  ...pairColumns(),
+  start: day("valid_from").notNull(), end: day("valid_until"),
+  total: cents("total_cents").notNull(), weight: integer("weight_bp").notNull(),
+  basis: text("basis").notNull(), revenue: text("revenue_code").notNull(), expense: text("expense_code").notNull(),
+}, t => [
+  unique("ic_contract_key").on(t.sellerId, t.buyerId, t.reference),
+  unique("ic_contract_pair").on(t.sellerId, t.buyerId, t.id),
+  check("ic_contract_valid", sql`${t.sellerId} <> ${t.buyerId} and ${t.amount} > 0 and ${t.amount} <= ${t.total}
+    and ${t.weight} between 1 and 10000 and ${t.kind} in ('fee','cost','interest')
+    and extract(day from ${t.start})=1 and (${t.end} is null or (${t.end} > ${t.start} and extract(day from ${t.end})=1))
+    and btrim(${t.basis})<>'' and btrim(${t.reference})<>''`),
+]);
+
+export const intercompany = pgTable("intercompany_transactions", {
+  ...pairColumns(),
+  service: day("service_date").notNull(), date: day("booking_date").notNull(),
+  origin: text("origin").notNull(), key: text("request_key").notNull(),
+  agreementId: integer("agreement_id"), parentId: integer("parent_id"), reversalOf: integer("reversal_of"),
+  reason: text("reason").notNull(), vatEvidence: jsonb("vat_evidence"),
+  sellerEntry: integer("seller_entry").notNull().unique(), buyerEntry: integer("buyer_entry").notNull().unique(),
+  sellerBank: integer("seller_bank"), buyerBank: integer("buyer_bank"),
+}, t => [
+  unique("ic_once").on(t.sellerId, t.buyerId, t.key),
+  unique("ic_pair").on(t.sellerId, t.buyerId, t.id),
+  unique("ic_reverse_once").on(t.reversalOf),
+  unique("ic_contract_month").on(t.agreementId, t.service),
+  foreignKey({ name: "ic_seller_entry", columns: [t.sellerId,t.sellerEntry], foreignColumns: [journalEntries.companyId,journalEntries.id] }),
+  foreignKey({ name: "ic_buyer_entry", columns: [t.buyerId,t.buyerEntry], foreignColumns: [journalEntries.companyId,journalEntries.id] }),
+  foreignKey({ name: "ic_seller_bank", columns: [t.sellerId,t.sellerBank], foreignColumns: [bankTransactions.companyId,bankTransactions.id] }),
+  foreignKey({ name: "ic_buyer_bank", columns: [t.buyerId,t.buyerBank], foreignColumns: [bankTransactions.companyId,bankTransactions.id] }),
+  ...([["agreement", t.agreementId, agreements], ["parent", t.parentId, t], ["reversal", t.reversalOf, t]] as const).map(([name,col,ref]) =>
+    foreignKey({ name: "ic_" + name, columns: [t.sellerId,t.buyerId,col], foreignColumns: [ref.sellerId,ref.buyerId,ref.id] })),
+  check("ic_transaction_valid", sql`${t.sellerId} <> ${t.buyerId} and ${t.amount}>0 and ${t.sellerEntry}<>${t.buyerEntry}
+    and btrim(${t.key})<>'' and btrim(${t.reason})<>'' and btrim(${t.reference})<>''
+    and ${t.kind} in ('fee','cost','interest','loan','payment','reversal')
+    and (${t.kind}='payment')=(${t.parentId} is not null)
+    and (${t.kind}='reversal')=(${t.reversalOf} is not null)
+    and (${t.kind} in ('payment','loan'))=(${t.sellerBank} is not null) and (${t.sellerBank} is null)=(${t.buyerBank} is null)
+    and (${t.kind} in ('fee','cost','interest'))=(${t.vatEvidence} is not null)`),
+]);
+
 export const monthClosures = pgTable("month_closures", {
   companyId: tenant(),
   month: varchar("month", { length: 7 }).notNull(),

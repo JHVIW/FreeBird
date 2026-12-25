@@ -143,7 +143,31 @@ async function run() {
       if (page === "/jaar") assert(!r.html.includes("Invulhulp aangifte inkomstenbelasting"));
       if (page === "/maand") assert(r.html.includes("Proefbalans"));
     }
+    const path = A + "/onderling?month=2026-03";
+    const view = await get(path);
+    assert.equal(view.status, 200);
+    assert(view.html.includes("Onderlinge saldi"));
+    const manual = view.html.split("<form").find(f => f.split("</form>")[0].includes('value="manual"'));
+    assert(manual, "Formulier voor eenmalige prestaties ontbreekt.");
+    const fields = { operation:"manual", kind:"fee", month:"2026-03", buyer:String(b), reason:"Proef",
+      reference:"HTTP-FEE", service:"2026-03-31", date:"2026-03-31", amount:"100,01" };
+    assert((await post(path,manual,fields)).includes("error="));
+    await pool`insert into settings(company_id,key,value)
+      select id,'company','{"country":"NL"}'::jsonb from companies
+      on conflict (company_id,key) do update set value=excluded.value`;
+    await pool`insert into fiscal_unit_members(organization_id,company_id,unit_id,tax,valid_from,evidence)
+      select c.organization_id,c.id,u.id,u.tax,'2026-01-01','Proef' from companies c
+      join fiscal_units u on u.organization_id=c.organization_id where u.tax='BTW'`;
+    assert((await post(path,manual,fields)).includes("ok="));
+    assert((await post(path,manual,fields)).includes("ok="));
+    const pairs = await pool`select seller_id,buyer_id,amount_cents from intercompany_transactions`;
+    assert.equal(pairs.length,1);
+    assert.equal(pairs[0].seller_id,a);
+    assert.equal(pairs[0].buyer_id,b);
+    assert.equal(Number(pairs[0].amount_cents),10001);
+    assert((await get(B+"/onderling?month=2026-03")).html.includes("HTTP-FEE"));
     await pool`delete from company_members where company_id=${a}`;
+    assert(!(await get(B+"/onderling?month=2026-03")).html.includes("HTTP-FEE"));
     assert.equal((await get(A + "/api/export/journaal?year=2026", { "x-freebird-company": String(b) })).status, 403);
     assert(!(await get(A + "/klanten")).html.includes("Testcontact A"));
     assert.equal((await get("/api/agent/sql")).status, 503);

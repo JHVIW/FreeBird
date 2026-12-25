@@ -57,6 +57,13 @@
       "when": 1798145553070,
       "tag": "0007_maandafsluiting",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798186287972,
+      "tag": "0008_onderling",
+      "breakpoints": true
     }
   ]
 }

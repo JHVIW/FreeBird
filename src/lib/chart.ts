@@ -68,7 +68,11 @@ export const BV_ACCOUNTS: Acc[] = [
   { code: "4010", name: "Werkgeverslasten", type: "expense" },
   { code: "4020", name: "Pensioenlasten", type: "expense" },
   { code: "4400", name: "Managementkosten groep", type: "expense" },
+  { code: "4410", name: "Rentelasten groep", type: "expense" },
+  { code: "4420", name: "Doorbelaste kosten groep", type: "expense" },
   { code: "8500", name: "Managementopbrengsten groep", type: "revenue" },
+  { code: "8510", name: "Rentebaten groep", type: "revenue" },
+  { code: "8520", name: "Doorbelasting kosten groep", type: "revenue" },
   { code: "9100", name: "Resultaat deelnemingen", type: "revenue" },
   { code: "9900", name: "Vennootschapsbelasting", type: "expense" },
 ];

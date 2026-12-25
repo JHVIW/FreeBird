@@ -63,6 +63,7 @@ export async function scoped<T>(fn: (tx: TransactionSql) => Promise<T>): Promise
     const actor = scope.origin === "web" ? "user:" + scope.userId : scope.origin;
     await tx`select set_config('freebird.company_id', ${String(scope.companyId)}, true),
       set_config('freebird.actor', ${actor}, true), set_config('freebird.origin', ${scope.origin}, true),
+      set_config('freebird.session_version', ${scope.origin === "web" ? String(scope.version) : ""}, true),
       set_config('freebird.permission', ${scope.origin === "web" ? scope.permission : scope.origin === "fixture" ? "manage" : scope.origin}, true)`;
     return fn(tx);
   }) as T;

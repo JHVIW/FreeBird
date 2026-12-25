@@ -10,7 +10,9 @@ De [rechten per tabel](https://github.com/JelmerIJff/daelder/blob/1b7a93dc63976e
 
 Een uitzondering blijft nodig voor de bestaande functie om een Moneybird-overname ongedaan te maken. Alleen de beheercontext mag geïmporteerde posten en bijbehorende Moneybird-perioden verwijderen. De database begrenst deze uitzondering per BV. Bij het verwijderen van een import kunnen gekoppelde regels via de bestaande databaseverwijzingen mee verdwijnen.
 
-## Eerstvolgende uitbreidingen
+## Uitwerking per fase
+
+De [bankimport en maandafsluiting uit fase 2](../fase-2/README.md) en de [gekoppelde journaalposten uit fase 3](../fase-3/README.md) passen deze controles toe. De rechtenproef omvat ook de nieuwe tabellen. De onderlinge route bewaart een verzoek per BV-paar en de twee journaalverwijzingen samen met het resultaat. De volledige groepsafsluiting volgt in een latere fase.
 
 | Moment | Ontwerp voor deze groep | Acceptatieproef |
 |---|---|---|
