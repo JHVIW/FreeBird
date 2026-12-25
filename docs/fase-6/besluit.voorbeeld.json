@@ -1,0 +1,16 @@
+{
+  "synthetic": true,
+  "reference": "Proef-2026-v1",
+  "checks": {},
+  "issues": [
+    {
+      "cause": "Beoordeling dinerrit inclusief vervoer en de verdeling tussen tarieven staat open",
+      "owner": "Fiscaal adviseur",
+      "solution": null,
+      "retest": null
+    }
+  ],
+  "bookkeeper": null,
+  "accountant": null,
+  "director": null
+}

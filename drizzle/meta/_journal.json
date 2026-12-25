@@ -78,6 +78,13 @@
       "when": 1798211047868,
       "tag": "0010_groepsjaar",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798235098147,
+      "tag": "0011_proefmigratie",
+      "breakpoints": true
     }
   ]
 }

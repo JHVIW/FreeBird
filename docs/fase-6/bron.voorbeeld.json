@@ -1,0 +1,465 @@
+{
+  "organizationId": 1,
+  "date": "2026-01-01",
+  "companies": [
+    {
+      "code": "H",
+      "system": "Proef",
+      "sourceId": "bron-H",
+      "exportRef": "slot-2025-H",
+      "series": "H",
+      "next": 42,
+      "controls": {
+        "debit": 497000,
+        "credit": 497000,
+        "vat": -2000,
+        "nextInvoice": "H-2026-0042",
+        "sales": 1,
+        "purchases": 1,
+        "assets": 1
+      },
+      "balances": [
+        {
+          "account": "1000",
+          "cents": 100000
+        },
+        {
+          "account": "1100",
+          "cents": 10000
+        },
+        {
+          "account": "1200",
+          "cents": 30000
+        },
+        {
+          "account": "1550",
+          "cents": -2000
+        },
+        {
+          "account": "1600",
+          "cents": -5000
+        },
+        {
+          "account": "0200",
+          "cents": 24000
+        },
+        {
+          "account": "0210",
+          "cents": -6000
+        },
+        {
+          "account": "0800",
+          "cents": -484000
+        },
+        {
+          "account": "0300",
+          "cents": 333000
+        }
+      ],
+      "banks": [
+        {
+          "iban": "NL00TEST1234567890",
+          "cents": 100000,
+          "name": "Testbank H"
+        }
+      ],
+      "items": [
+        {
+          "side": "sale",
+          "id": "sale-1",
+          "contact": "sale",
+          "name": "sale H",
+          "number": "H-2025-0099",
+          "date": "2025-12-15",
+          "due": "2026-01-14",
+          "total": 12100,
+          "vat": 2100,
+          "paid": 2100,
+          "pdf": "c12608eb2b3cae08627121d5d71f0792482f5a0f90cf541fa9a3c71af5a245ec"
+        },
+        {
+          "side": "purchase",
+          "id": "purchase-1",
+          "contact": "purchase",
+          "name": "purchase H",
+          "number": "INK-100",
+          "date": "2025-12-15",
+          "due": "2026-01-14",
+          "total": 6050,
+          "vat": 1050,
+          "paid": 1050,
+          "pdf": "48ce52fe3b505c8889be7083390a7049bca8729796ac97397dee08f791484128"
+        }
+      ],
+      "assets": [
+        {
+          "id": "A1",
+          "name": "Inventaris",
+          "date": "2025-07-01",
+          "cost": 24000,
+          "residual": 0,
+          "months": 24,
+          "history": [
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "current": [
+        {
+          "id": "rc-A",
+          "other": "A",
+          "cents": 10000
+        },
+        {
+          "id": "rc-B",
+          "other": "B",
+          "cents": 10000
+        },
+        {
+          "id": "rc-C",
+          "other": "C",
+          "cents": 10000
+        }
+      ]
+    },
+    {
+      "code": "A",
+      "system": "Proef",
+      "sourceId": "bron-A",
+      "exportRef": "slot-2025-A",
+      "series": "A",
+      "next": 42,
+      "controls": {
+        "debit": 134000,
+        "credit": 134000,
+        "vat": -2000,
+        "nextInvoice": "A-2026-0042",
+        "sales": 1,
+        "purchases": 1,
+        "assets": 1
+      },
+      "balances": [
+        {
+          "account": "1000",
+          "cents": 100000
+        },
+        {
+          "account": "1100",
+          "cents": 10000
+        },
+        {
+          "account": "1550",
+          "cents": -2000
+        },
+        {
+          "account": "1600",
+          "cents": -5000
+        },
+        {
+          "account": "1610",
+          "cents": -10000
+        },
+        {
+          "account": "0200",
+          "cents": 24000
+        },
+        {
+          "account": "0210",
+          "cents": -6000
+        },
+        {
+          "account": "0800",
+          "cents": -111000
+        }
+      ],
+      "banks": [
+        {
+          "iban": "NL00TEST1234567891",
+          "cents": 100000,
+          "name": "Testbank A"
+        }
+      ],
+      "items": [
+        {
+          "side": "sale",
+          "id": "sale-1",
+          "contact": "sale",
+          "name": "sale A",
+          "number": "A-2025-0099",
+          "date": "2025-12-15",
+          "due": "2026-01-14",
+          "total": 12100,
+          "vat": 2100,
+          "paid": 2100,
+          "pdf": "ab109dd5ae84a083b70587c6dc21ddd232b84a4c584d99e7cb0d48ae1307527d"
+        },
+        {
+          "side": "purchase",
+          "id": "purchase-1",
+          "contact": "purchase",
+          "name": "purchase A",
+          "number": "INK-100",
+          "date": "2025-12-15",
+          "due": "2026-01-14",
+          "total": 6050,
+          "vat": 1050,
+          "paid": 1050,
+          "pdf": "cc1e2b7b70a618044e87d2fc60065e8695d825639b888e2773ad0cfd53851ec6"
+        }
+      ],
+      "assets": [
+        {
+          "id": "A1",
+          "name": "Inventaris",
+          "date": "2025-07-01",
+          "cost": 24000,
+          "residual": 0,
+          "months": 24,
+          "history": [
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "current": [
+        {
+          "id": "rc-A",
+          "other": "H",
+          "cents": -10000
+        }
+      ]
+    },
+    {
+      "code": "B",
+      "system": "Proef",
+      "sourceId": "bron-B",
+      "exportRef": "slot-2025-B",
+      "series": "B",
+      "next": 42,
+      "controls": {
+        "debit": 134000,
+        "credit": 134000,
+        "vat": -2000,
+        "nextInvoice": "B-2026-0042",
+        "sales": 1,
+        "purchases": 1,
+        "assets": 1
+      },
+      "balances": [
+        {
+          "account": "1000",
+          "cents": 100000
+        },
+        {
+          "account": "1100",
+          "cents": 10000
+        },
+        {
+          "account": "1550",
+          "cents": -2000
+        },
+        {
+          "account": "1600",
+          "cents": -5000
+        },
+        {
+          "account": "1610",
+          "cents": -10000
+        },
+        {
+          "account": "0200",
+          "cents": 24000
+        },
+        {
+          "account": "0210",
+          "cents": -6000
+        },
+        {
+          "account": "0800",
+          "cents": -111000
+        }
+      ],
+      "banks": [
+        {
+          "iban": "NL00TEST1234567892",
+          "cents": 100000,
+          "name": "Testbank B"
+        }
+      ],
+      "items": [
+        {
+          "side": "sale",
+          "id": "sale-1",
+          "contact": "sale",
+          "name": "sale B",
+          "number": "B-2025-0099",
+          "date": "2025-12-15",
+          "due": "2026-01-14",
+          "total": 12100,
+          "vat": 2100,
+          "paid": 2100,
+          "pdf": "2c2abf48eead59c6c8a1e2c59d8416132947c62158806d151405ecd5a50577e2"
+        },
+        {
+          "side": "purchase",
+          "id": "purchase-1",
+          "contact": "purchase",
+          "name": "purchase B",
+          "number": "INK-100",
+          "date": "2025-12-15",
+          "due": "2026-01-14",
+          "total": 6050,
+          "vat": 1050,
+          "paid": 1050,
+          "pdf": "38ccf91f1c9494a7bd4a888ec856caa29669e0b10263380e21c77717ecba0950"
+        }
+      ],
+      "assets": [
+        {
+          "id": "A1",
+          "name": "Inventaris",
+          "date": "2025-07-01",
+          "cost": 24000,
+          "residual": 0,
+          "months": 24,
+          "history": [
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "current": [
+        {
+          "id": "rc-B",
+          "other": "H",
+          "cents": -10000
+        }
+      ]
+    },
+    {
+      "code": "C",
+      "system": "Proef",
+      "sourceId": "bron-C",
+      "exportRef": "slot-2025-C",
+      "series": "C",
+      "next": 42,
+      "controls": {
+        "debit": 134000,
+        "credit": 134000,
+        "vat": -2000,
+        "nextInvoice": "C-2026-0042",
+        "sales": 1,
+        "purchases": 1,
+        "assets": 1
+      },
+      "balances": [
+        {
+          "account": "1000",
+          "cents": 100000
+        },
+        {
+          "account": "1100",
+          "cents": 10000
+        },
+        {
+          "account": "1550",
+          "cents": -2000
+        },
+        {
+          "account": "1600",
+          "cents": -5000
+        },
+        {
+          "account": "1610",
+          "cents": -10000
+        },
+        {
+          "account": "0200",
+          "cents": 24000
+        },
+        {
+          "account": "0210",
+          "cents": -6000
+        },
+        {
+          "account": "0800",
+          "cents": -111000
+        }
+      ],
+      "banks": [
+        {
+          "iban": "NL00TEST1234567893",
+          "cents": 100000,
+          "name": "Testbank C"
+        }
+      ],
+      "items": [
+        {
+          "side": "sale",
+          "id": "sale-1",
+          "contact": "sale",
+          "name": "sale C",
+          "number": "C-2025-0099",
+          "date": "2025-12-15",
+          "due": "2026-01-14",
+          "total": 12100,
+          "vat": 2100,
+          "paid": 2100,
+          "pdf": "f3ad5833881aad33711fa2cd3e0bd2d258babdf7e696d37ca87396a54232593f"
+        },
+        {
+          "side": "purchase",
+          "id": "purchase-1",
+          "contact": "purchase",
+          "name": "purchase C",
+          "number": "INK-100",
+          "date": "2025-12-15",
+          "due": "2026-01-14",
+          "total": 6050,
+          "vat": 1050,
+          "paid": 1050,
+          "pdf": "43ebc1fffee915cb951ed80dc30fd6a1c15d2d74c4ed326000dc7951ff19911f"
+        }
+      ],
+      "assets": [
+        {
+          "id": "A1",
+          "name": "Inventaris",
+          "date": "2025-07-01",
+          "cost": 24000,
+          "residual": 0,
+          "months": 24,
+          "history": [
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "current": [
+        {
+          "id": "rc-C",
+          "other": "H",
+          "cents": -10000
+        }
+      ]
+    }
+  ],
+  "format": "FreeBird-opening-1"
+}

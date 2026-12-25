@@ -1,0 +1,30 @@
+{
+  "organizationId": 1,
+  "date": "2026-01-01",
+  "companies": [
+    {
+      "code": "H",
+      "system": "Proef",
+      "sourceId": "bron-H",
+      "exportRef": "slot-2025-H"
+    },
+    {
+      "code": "A",
+      "system": "Proef",
+      "sourceId": "bron-A",
+      "exportRef": "slot-2025-A"
+    },
+    {
+      "code": "B",
+      "system": "Proef",
+      "sourceId": "bron-B",
+      "exportRef": "slot-2025-B"
+    },
+    {
+      "code": "C",
+      "system": "Proef",
+      "sourceId": "bron-C",
+      "exportRef": "slot-2025-C"
+    }
+  ]
+}

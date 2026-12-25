@@ -143,12 +143,23 @@ export const intercompany = pgTable("intercompany_transactions", {
     foreignKey({ name: "ic_" + name, columns: [t.sellerId,t.buyerId,col], foreignColumns: [ref.sellerId,ref.buyerId,ref.id] })),
   check("ic_transaction_valid", sql`${t.sellerId} <> ${t.buyerId} and ${t.amount}>0 and ${t.sellerEntry}<>${t.buyerEntry}
     and btrim(${t.key})<>'' and btrim(${t.reason})<>'' and btrim(${t.reference})<>''
-    and ${t.kind} in ('fee','cost','interest','loan','payment','reversal','vat','vpb')
+    and ${t.kind} in ('fee','cost','interest','loan','payment','reversal','vat','vpb','opening')
     and (${t.kind}='payment')=(${t.parentId} is not null)
     and (${t.kind}='reversal')=(${t.reversalOf} is not null)
     and (${t.kind} in ('payment','loan'))=(${t.sellerBank} is not null) and (${t.sellerBank} is null)=(${t.buyerBank} is null)
     and (${t.kind} in ('fee','cost','interest'))=(${t.vatEvidence} is not null)`),
 ]);
+
+// Alleen de migratierol kan de bronkoppeling uitlezen en vastleggen.
+export const openingImports = pgTable("opening_imports", {
+  companyId: integer("company_id").primaryKey().references(() => companies.id),
+  sourceSystem: text("source_system").notNull(),
+  sourceId: text("source_id").notNull(),
+  date: day("opening_date").notNull(),
+  digest: text("digest").notNull(),
+  report: jsonb("report").notNull(),
+  createdAt: created(),
+}, t => [unique("opening_source_once").on(t.sourceSystem,t.sourceId)]);
 
 // Onveranderlijke stappen. Het vorige gebeurtenisnummer voorkomt dubbele overgangen.
 export const groupVatEvents = pgTable("group_vat_events", {

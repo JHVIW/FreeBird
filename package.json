@@ -21,6 +21,9 @@
     "phase0:baseline": "tsx scripts/phase0/baseline.ts",
     "phase1:http": "node scripts/phase1/http.mjs",
     "phase4:xaf": "tsx scripts/phase4/check-xaf.ts",
+    "phase6:opening": "tsx --env-file-if-exists=.env.migrate scripts/phase6/cli.ts",
+    "phase6:restore": "tsx scripts/phase6/recovery.ts",
+    "phase6:compare": "tsx --env-file-if-exists=.env.migrate scripts/phase6/compare-cli.ts",
     "db:demo": "tsx --env-file-if-exists=.env.local scripts/demo-data.ts"
   },
   "dependencies": {

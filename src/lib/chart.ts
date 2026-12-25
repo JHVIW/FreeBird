@@ -46,6 +46,7 @@ export const ACCOUNTS: Acc[] = [
 
 // Een vaste groepscode voorkomt dat gelijke benamingen stilzwijgend worden samengevoegd.
 export const BV_ACCOUNTS: Acc[] = [
+  { code: "1998", name: "Tussenrekening openingsbalans groep", type: "asset", system: true },
   { code: "7020", name: "Dinerrit · inkoop eten", type: "expense", vat: "I9" },
   { code: "7030", name: "Dinerrit · inkoop wijn", type: "expense", vat: "I21" },
   { code: "0300", name: "Deelnemingen", type: "asset" },
