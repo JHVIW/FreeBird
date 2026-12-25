@@ -1,5 +1,5 @@
 import { and, between, eq, gte, inArray, lte, sql as dsql, asc } from "drizzle-orm";
-import { db } from "@/db";
+import { db, type Executor } from "@/db";
 import {
   vatEntries, accounts, journalLines, journalEntries, periods, bankTransactions, invoices, receipts, contacts, assets, assetDepreciations, timeEntries, fiscalParams,
 } from "@/db/schema";
@@ -182,11 +182,11 @@ export async function fileVatPeriod(year: number, quarter: number) {
 
 // ---------- Winst-en-verlies en balans ----------
 
-export async function accountBalances(from: string | null, to: string) {
+export async function accountBalances(from: string | null, to: string, ex: Executor = db) {
   const conds = [lte(journalEntries.date, to)];
   if (from) conds.push(gte(journalEntries.date, from));
-  const rows = await db.select({
-    id: accounts.id, code: accounts.code, name: accounts.name, type: accounts.type, ib: accounts.ibCategory,
+  const rows = await ex.select({
+    id: accounts.id, code: accounts.code, groupCode: accounts.groupCode, name: accounts.name, type: accounts.type, ib: accounts.ibCategory,
     s: dsql<string>`coalesce(sum(${journalLines.amountCents}),0)`,
   }).from(journalLines).innerJoin(accounts, eq(accounts.id, journalLines.accountId)).innerJoin(journalEntries, eq(journalEntries.id, journalLines.entryId))
     .where(and(...conds)).groupBy(accounts.id).orderBy(asc(accounts.code));

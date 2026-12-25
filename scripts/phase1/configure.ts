@@ -106,10 +106,11 @@ export async function configure(input: unknown, access: unknown) {
         values (${person.id},${id(c.code)},${c.book},${c.close},${c.export},${c.manage})`);
     }
     await tx.execute(sql`set local role freebird_company`);
-    for (const companyId of ids.values()) {
+    for (const entity of profile.entities) {
+      const companyId = id(entity.id);
       await tx.execute(sql`select set_config('freebird.company_id', ${String(companyId)}, true),
         set_config('freebird.actor','inrichting',true), set_config('freebird.origin','seed',true)`);
-      await seed(tx);
+      await seed(tx, entity.legalForm);
     }
     return { companies: ids.size, units: profile.units.length, pending };
   });

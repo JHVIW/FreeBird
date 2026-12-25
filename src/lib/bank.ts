@@ -1,6 +1,7 @@
+import { isBV } from "./profile";
 import { and, eq, inArray, sql as dsql } from "drizzle-orm";
 import { db, type Executor } from "@/db";
-import { bankTransactions, bankAccounts, invoices, contacts, receipts, rules, reconciliations, journalEntries } from "@/db/schema";
+import { accounts, bankTransactions, bankAccounts, invoices, contacts, receipts, rules, reconciliations, journalEntries } from "@/db/schema";
 import { postEntry, reverseEntry, LedgerError, type PostLine } from "./ledger";
 import { getVatCodes, vatPostingLines, purchaseAmounts, determineSaleVat, ossStatus, ossAppliesTo, euRate } from "./vat";
 import { applyPayment } from "./invoices";
@@ -85,23 +86,33 @@ export async function bookToReceipt(txId: number, receiptId: number) {
   });
 }
 
-/** Bon/inkoopfactuur privé betaald (zonder bank): crediteuren aan 0910 privé-stortingen. */
+/** Voorschot zonder bank. Bij een BV ontstaat een schuld aan de DGA. */
 export async function markReceiptPrivate(receiptId: number, date: string) {
   return db.transaction(async (ex) => {
     const [r] = await ex.select().from(receipts).where(eq(receipts.id, receiptId)).for("update");
     if (!r || r.status !== "booked" || r.totalCents == null) throw new LedgerError("Boek de bon eerst");
+    const bv = await isBV(ex);
     const amt = r.totalCents - r.paidCents;
     if (amt <= 0) throw new LedgerError("Niets openstaand");
+    if (bv) {
+      // An existing chart can already use 1620 for a different purpose.
+      await ex.execute(dsql`select pg_advisory_xact_lock_shared(72002,current_setting('freebird.company_id')::int)`);
+      const [dga] = await ex.select().from(accounts).where(eq(accounts.code, "1620"));
+      if (!dga?.active || dga.type !== "liability" || dga.groupCode !== "1620") {
+        throw new LedgerError("Controleer of rekening 1620 een actieve DGA-schuld is met groepscode 1620.");
+      }
+    }
     const name = (r.parsed as { supplierName?: string } | null)?.supplierName ?? "bon";
     const entryId = await postEntry(ex, {
-      date, description: `Privé betaald: ${name} ${r.invoiceNumber ?? ""}`.trim(), sourceType: "memorial",
+      date, description: `${bv ? "Voorgeschoten door DGA" : "Privé betaald"}: ${name} ${r.invoiceNumber ?? ""}`.trim(), sourceType: "memorial",
       lines: [
         { accountCode: "1600", amountCents: amt, contactId: r.supplierContactId, memo: "privé betaald" },
-        { accountCode: "0910", amountCents: -amt, memo: "zakelijke uitgave privé betaald" },
+        { accountCode: bv ? "1620" : "0910", amountCents: -amt, memo: bv ? "voorschot DGA" : "zakelijke uitgave privé betaald" },
       ],
     });
     await ex.update(receipts).set({ paidCents: r.paidCents + amt }).where(eq(receipts.id, r.id));
-    await audit("receipts", r.id, "private-payment", null, { entryId, amt, date }, ex);
+    await audit("receipts", r.id, bv ? "dga-payment" : "private-payment", null, { entryId, amt, date }, ex);
+    return bv;
   });
 }
 

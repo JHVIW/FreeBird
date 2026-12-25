@@ -5,7 +5,8 @@ import { db } from "@/db";
 import { timeEntries } from "@/db/schema";
 import { Top, Flash, Kpi, Money, Pill } from "@/components/ui";
 import { Icon } from "@/components/icons";
-import { ibOverview, assetOverview } from "@/lib/reports";
+import { isBV } from "@/lib/profile";
+import { ibOverview, assetOverview, profitAndLoss, balanceSheet } from "@/lib/reports";
 import { today, fmtDate, fmtDateShort } from "@/lib/dates";
 import { formatEur, formatPct } from "@/lib/money";
 import { type SP, int } from "@/lib/sp";
@@ -18,17 +19,18 @@ export default async function YearPage({ searchParams }: { searchParams: SP }) {
   const t = today();
   const year = int(sp.y) ?? Number(t.slice(0, 4));
   const ongoing = year === Number(t.slice(0, 4));
+  const bv = await isBV();
   const [ib, assetList, hours] = await Promise.all([
-    ibOverview(year),
+    bv ? null : ibOverview(year),
     assetOverview(),
-    db.select().from(timeEntries).where(between(timeEntries.date, `${year}-01-01`, `${year}-12-31`)).orderBy(desc(timeEntries.date)).limit(20),
+    bv ? [] : db.select().from(timeEntries).where(between(timeEntries.date, `${year}-01-01`, `${year}-12-31`)).orderBy(desc(timeEntries.date)).limit(20),
   ]);
-  const { pnl, bs } = ib;
-  const pct = Math.min(100, (ib.hours / ib.hoursCriterion) * 100);
+  const { pnl, bs } = ib ?? { pnl: await profitAndLoss(`${year}-01-01`, `${year}-12-31`), bs: await balanceSheet(`${year}-12-31`) };
+  const pct = ib ? Math.min(100, (ib.hours / ib.hoursCriterion) * 100) : 0;
 
   return (
     <>
-      <Top title={`Jaaroverzicht ${year}`} sub={`Winst uit onderneming${ongoing ? ` · stand ${fmtDate(t)}, jaar nog open` : ""}`}>
+      <Top title={`Jaaroverzicht ${year}`} sub={`${bv ? "BV · resultaat en balans" : "Winst uit onderneming"}${ongoing ? ` · stand ${fmtDate(t)}, jaar nog open` : ""}`}>
         <Link className="btn" href={`/jaar?y=${year - 1}`}>← {year - 1}</Link>
         {!ongoing ? <Link className="btn" href={`/jaar?y=${year + 1}`}>{year + 1} →</Link> : null}
         <CompanyAnchor className="btn" href={`/api/export/journaal?year=${year}`}><Icon name="down" />Journaal CSV</CompanyAnchor>
@@ -37,12 +39,13 @@ export default async function YearPage({ searchParams }: { searchParams: SP }) {
       <div className="kpis">
         <Kpi label="Omzet" value={formatEur(pnl.revenueCents)} />
         <Kpi label="Kosten" value={formatEur(pnl.expenseCents)} />
-        <Kpi label="Winst" value={formatEur(pnl.profitCents)} tone={pnl.profitCents >= 0 ? "pos" : "neg"} detail={ib.tax ? `Belasting ca. ${formatEur(ib.tax.totalCents)}` : "Vóór ondernemersaftrek"} />
-        <Kpi label={`Uren ${year}`} value={ib.hours.toLocaleString("nl-NL")} detail={ib.meetsHours ? "Urencriterium gehaald" : `Urencriterium ${ib.hoursCriterion.toLocaleString("nl-NL")} niet gehaald`} />
+        <Kpi label="Winst" value={formatEur(pnl.profitCents)} tone={pnl.profitCents >= 0 ? "pos" : "neg"} detail={!ib ? "Volgens de geboekte posten" : ib.tax ? `Belasting ca. ${formatEur(ib.tax.totalCents)}` : "Vóór ondernemersaftrek"} />
+        {ib ? <Kpi label={`Uren ${year}`} value={ib.hours.toLocaleString("nl-NL")} detail={ib.meetsHours ? "Urencriterium gehaald" : `Urencriterium ${ib.hoursCriterion.toLocaleString("nl-NL")} niet gehaald`} /> : <Kpi label="Eigen vermogen" value={formatEur(bs.equityTotal)} />}
       </div>
 
       <div className="split">
         <div className="stack">
+          {ib && <>
           <section className="card">
             <div className="ch"><h2>Invulhulp aangifte inkomstenbelasting</h2><span className="small muted">Winst uit onderneming</span></div>
             <table className="t">
@@ -113,6 +116,7 @@ export default async function YearPage({ searchParams }: { searchParams: SP }) {
               </div>
             </section>
           ) : null}
+          </>}
 
           <section className="card">
             <div className="ch"><h2>Winst-en-verliesrekening per rekening</h2></div>
@@ -128,6 +132,7 @@ export default async function YearPage({ searchParams }: { searchParams: SP }) {
         </div>
 
         <aside className="stack">
+          {ib && <>
           <section className="card">
             <div className="ch"><h2>Urencriterium</h2><span className="num">{ib.hours} / {ib.hoursCriterion}</span></div>
             <div className="cb stack">
@@ -151,6 +156,7 @@ export default async function YearPage({ searchParams }: { searchParams: SP }) {
               ))}
             </div>
           </section>
+          </>}
 
           <section className="card">
             <div className="ch"><h2>Activa</h2><form action={depreciate}><button className="btn sm" type="submit">Afschrijvingen boeken</button></form></div>

@@ -8,6 +8,14 @@ describe("matching", () => {
   it("vindt factuurnummers", () => {
     expect(invoiceNumbersIn("Inv 2026-0041 en 20260042")).toEqual(["2026-0041", "2026-0042"]);
   });
+  it("verwisselt gelijke volgnummers uit twee series niet", () => {
+    const tx = { ...base, amountCents: inv.openCents, description: "betaling tram-2026-0041" };
+    const series = { ...inv, id: 11, number: "TRAM-2026-0041" };
+    const context = { invoices: [inv, series], receipts: [], rules: [], contacts: [] };
+    expect(invoiceNumbersIn(tx.description)).toEqual([series.number]);
+    expect(suggest(tx, context).filter(s => s.auto).map(s => s.targetId)).toEqual([series.id]);
+    expect(suggest(tx, { ...context, invoices: [inv] }).some(s => s.auto)).toBe(false);
+  });
   it("auto bij nummer + bedrag", () => {
     const s = suggest({ ...base, amountCents: 245000, description: "Inv 2026-0041" }, { invoices: [inv], receipts: [], rules: [], contacts: [] });
     expect(s[0]).toMatchObject({ kind: "invoice", targetId: 10, auto: true });

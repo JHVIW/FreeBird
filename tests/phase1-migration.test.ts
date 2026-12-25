@@ -46,7 +46,7 @@ async function legacyDatabase() {
 async function snapshot(tables: string[]) {
   const rows: Record<string, unknown> = {};
   for (const table of tables) {
-    const remove = table === "audit_log" ? ["company_id", "actor", "origin"] : ["company_id"];
+    const remove = table === "accounts" ? ["company_id", "group_code"] : table === "audit_log" ? ["company_id", "actor", "origin"] : ["company_id"];
     rows[table] = await sql`select to_jsonb(t)-${sql.array(remove)}::text[] as row from ${sql(table)} t order by 1`;
   }
   rows.rubrieken = await sql`select rubriek, sum(base_cents), sum(vat_cents) from vat_entries
@@ -76,7 +76,7 @@ it("migreert alleen met een aangewezen bron, zonder verlies, restdata of dubbele
     expect([...companies]).toEqual([{ id: 1, code: "A", name: "Bron BV" }]);
     const scoped = tables.filter(table => table !== "vat_codes");
     const policies = await sql`select tablename from pg_policies where schemaname='public' and policyname='company_only' order by tablename`;
-    expect(policies.map(p => p.tablename)).toEqual(scoped);
+    expect(policies.map(p => p.tablename)).toEqual([...scoped, "month_closures"].sort());
     for (const table of scoped)
       expect(await sql`select 1 from ${sql(table)} where company_id is distinct from 1`).toHaveLength(0);
     expect(await sql`select 1 from pg_constraint where contype='f' and not convalidated`).toHaveLength(0);

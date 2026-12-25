@@ -1,3 +1,4 @@
+import { isBV } from "@/lib/profile";
 import { CompanyAnchor, CompanyFrame, CompanyImage } from "@/components/company-links";
 import Link from "@/components/company-links";
 import { asc, desc, eq, inArray } from "drizzle-orm";
@@ -37,7 +38,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: SP 
 
   return (
     <>
-      <Top title="Inkoop en bonnen" sub={mail.imapHost ? <>Mails in je map <span className="num">{mail.receiptsFolder}</span> worden elke 2 minuten opgehaald en uitgelezen</> : <>IMAP nog niet ingesteld. <Link href="/instellingen#mail">Stel e-mail in</Link> of upload bonnen hier.</>}>
+      <Top title="Inkoop en bonnen" sub={mail.imapHost ? <>FreeBird haalt elke 2 minuten bonnen op uit <span className="num">{mail.receiptsFolder}</span>.</> : <>IMAP nog niet ingesteld. <Link href="/instellingen#mail">Stel e-mail in</Link> of upload bonnen hier.</>}>
         {mail.imapHost ? <form action={pollNow}><button className="btn" type="submit"><Icon name="refresh" />Nu ophalen</button></form> : null}
       </Top>
       <Flash sp={sp} />
@@ -78,6 +79,8 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: SP 
 }
 
 async function ReceiptDetail({ r }: { r: typeof receipts.$inferSelect }) {
+  const bv = await isBV();
+  const canParse = await aiConfigured();
   const p = (r.parsed as ParsedReceipt | null) ?? {};
   const [file] = r.fileId ? await db.select().from(files).where(eq(files.id, r.fileId)) : [];
   const [accs, codes, suppliers, openOut] = await Promise.all([
@@ -109,6 +112,7 @@ async function ReceiptDetail({ r }: { r: typeof receipts.$inferSelect }) {
         {file ? (isImg ? <CompanyImage src={`/api/files/${file.id}`} alt={`Bon ${file.filename}`} style={{ width: "100%", maxHeight: 420, objectFit: "contain", background: "var(--soft)", borderRadius: 8 }} />
           : <CompanyFrame src={`/api/files/${file.id}`} title={`Bon ${file.filename}`} style={{ width: "100%", height: 420, border: "1px solid var(--line)", borderRadius: 8 }} />) : null}
         {r.autoNote ? <div className={`box ${r.status === "booked" ? "ok" : "plain"}`}><div className="t">Inbox</div><div className="small">{r.autoNote}</div></div> : null}
+        {!canParse && r.status === "new" ? <p className="muted">Automatisch uitlezen staat uit. Vul de gegevens van deze bon zelf in.</p> : null}
         {r.error ? <div className="box warn"><div className="t">Uitlezen mislukt</div><div className="small">{r.error}</div></div> : null}
 
         {r.status === "booked" ? (
@@ -120,8 +124,8 @@ async function ReceiptDetail({ r }: { r: typeof receipts.$inferSelect }) {
                 <form action={markReceiptPrivateAction} className="stack" style={{ marginTop: 8 }}>
                   <input type="hidden" name="rowId" value={r.id} />
                   <div className="field"><label htmlFor="privDate">Betaaldatum</label><input id="privDate" name="date" type="date" required defaultValue={r.date ?? ""} /></div>
-                  <button className="btn" type="submit">Privé betaald</button>
-                  <span className="hint">Boekt crediteuren aan 0910 Privé-stortingen, zonder bank.</span>
+                  <button className="btn" type="submit">{bv ? "Voorgeschoten door DGA" : "Privé betaald"}</button>
+                  <span className="hint">{bv ? "Boekt het openstaande bedrag op 1620 Rekening-courant DGA te betalen." : "Boekt crediteuren aan 0910 Privé-stortingen, zonder bank."}</span>
                 </form>
               </>
             ) : null}
@@ -165,7 +169,7 @@ async function ReceiptDetail({ r }: { r: typeof receipts.$inferSelect }) {
         )}
         {r.status !== "booked" ? (
           <div className="row">
-            <form action={reparse}><input type="hidden" name="rowId" value={r.id} /><button className="btn sm" type="submit">Opnieuw uitlezen</button></form>
+            {canParse && <form action={reparse}><input type="hidden" name="rowId" value={r.id} /><button className="btn sm" type="submit">Opnieuw uitlezen</button></form>}
             <form action={ignoreReceipt}><input type="hidden" name="rowId" value={r.id} /><button className="btn sm" type="submit">Negeren</button></form>
           </div>
         ) : null}

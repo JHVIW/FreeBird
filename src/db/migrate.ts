@@ -9,12 +9,12 @@ async function main() {
   await migrate(control, { migrationsFolder: "./drizzle" });
   await provision(controlSql, roles);
   await seedShared();
-  const companies = await controlSql`select id from companies where active order by id`;
+  const companies = await controlSql`select id, legal_form from companies where active order by id`;
   for (const c of companies) await control.transaction(async tx => {
     await tx.execute(sql`set local role freebird_company`);
     await tx.execute(sql`select set_config('freebird.company_id', ${String(c.id)}, true),
       set_config('freebird.actor','migratie',true),set_config('freebird.origin','seed',true)`);
-    await seed(tx);
+    await seed(tx, c.legal_form);
   });
 
   // Alleen voor de eerste gebruiker. Latere migraties herstellen nooit ingetrokken rechten.

@@ -19,14 +19,14 @@ export function imapClient(m: MailSettings) {
 export type Attachment = { filename: string; content: Buffer; contentType: string };
 
 /** Verstuurt via eigen SMTP en zet een kopie in de map Verzonden via IMAP (als ingesteld). */
-export async function sendMail(msg: { to: string; subject: string; text: string; attachments?: Attachment[]; cc?: string }) {
+export async function sendMail(msg: { to: string; subject: string; text: string; attachments?: Attachment[]; cc?: string; sender?: { name: string; address: string } }) {
   const m = await getSetting("mail");
   if (!smtpConfigured(m)) throw new Error("SMTP is nog niet ingesteld (Instellingen › E-mail)");
   const transport = nodemailer.createTransport({
     host: m.smtpHost, port: m.smtpPort, secure: m.smtpSecure, auth: { user: m.smtpUser, pass: m.smtpPass },
   });
   const mail = {
-    from: { name: m.fromName, address: m.fromAddress }, to: msg.to, cc: msg.cc, subject: msg.subject, text: msg.text,
+    from: msg.sender?.address ? msg.sender : { name: m.fromName, address: m.fromAddress }, to: msg.to, cc: msg.cc, subject: msg.subject, text: msg.text,
     attachments: msg.attachments?.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })),
   };
   const info = await transport.sendMail(mail);

@@ -1,5 +1,7 @@
 "use server";
-import { and, eq } from "drizzle-orm";
+import { localModel } from "@/lib/model-provider";
+import { and, eq, sql } from "drizzle-orm";
+import { audit } from "@/lib/audit";
 import { db } from "@/db";
 import { rules, fiscalParams, accounts } from "@/db/schema";
 import { run, fstr, fnum, fbool } from "@/lib/action";
@@ -22,9 +24,29 @@ export async function saveCompany(fd: FormData) {
   }, "Bedrijfsgegevens opgeslagen");
 }
 
+export async function mapGroupAccount(fd: FormData) {
+  await run("manage", B + "#grootboek", async () => {
+    const groupCode = fstr(fd, "groupCode").toUpperCase();
+    if (!/^[A-Z0-9_-]{1,10}$/.test(groupCode)) throw new Error("Ongeldige groepscode");
+    const code = fstr(fd, "code");
+    await db.transaction(async tx => {
+      await tx.execute(sql`select pg_advisory_xact_lock(72002,current_setting('freebird.company_id')::int)`);
+      const [account] = await tx.select().from(accounts).where(eq(accounts.code, code));
+      if (!account) throw new Error("Onbekende rekening");
+      if (account.groupCode === groupCode) return;
+      const rows = await tx.update(accounts).set({ groupCode }).where(eq(accounts.id, account.id)).returning({ id: accounts.id });
+      if (!rows.length) throw new Error("Rekening kon niet worden gekoppeld");
+      await audit("accounts", account.id, "map", { groupCode: account.groupCode }, { groupCode }, tx);
+    });
+  }, "Groepsrekening gekoppeld");
+}
+
 export async function saveInvoiceSettings(fd: FormData) {
   await run("manage", `${B}#factuur`, async () => {
+    const series = fstr(fd, "series").toUpperCase();
+    if (series && !/^[A-Z][A-Z0-9]{0,9}$/.test(series)) throw new Error("Begin de serie met een letter en gebruik maximaal 10 letters en cijfers.");
     await setSetting("invoice", {
+      series,
       paymentTermDays: fnum(fd, "paymentTermDays") ?? 30,
       reminderDays: fstr(fd, "reminderDays").split(/[,\s]+/).map(Number).filter((n) => Number.isFinite(n) && n > 0),
       footer: fstr(fd, "footer"),
@@ -39,7 +61,7 @@ export async function saveMail(fd: FormData) {
       smtpHost: fstr(fd, "smtpHost"), smtpPort: fnum(fd, "smtpPort") ?? 465, smtpSecure: fbool(fd, "smtpSecure"), smtpUser: fstr(fd, "smtpUser"), smtpPass: fstr(fd, "smtpPass") || undefined,
       imapHost: fstr(fd, "imapHost"), imapPort: fnum(fd, "imapPort") ?? 993, imapSecure: fbool(fd, "imapSecure"), imapUser: fstr(fd, "imapUser"), imapPass: fstr(fd, "imapPass") || undefined,
       fromName: fstr(fd, "fromName"), fromAddress: fstr(fd, "fromAddress"),
-      receiptsFolder: fstr(fd, "receiptsFolder"), processedFolder: fstr(fd, "processedFolder"), sentFolder: fstr(fd, "sentFolder"), watchBounces: fbool(fd, "watchBounces"), autoBook: fbool(fd, "autoBook"),
+      receiptsFolder: fstr(fd, "receiptsFolder"), processedFolder: fstr(fd, "processedFolder"), sentFolder: fstr(fd, "sentFolder"), watchBounces: fbool(fd, "watchBounces"),
     });
   }, "E-mailinstellingen opgeslagen");
 }
@@ -77,7 +99,8 @@ export async function bunqFullImport() {
 export async function saveGeneral(fd: FormData) {
   await run("manage", `${B}#algemeen`, async () => {
     await setSetting("general", {
-      openingDate: fstr(fd, "openingDate") || undefined, deepseekApiKey: fstr(fd, "deepseekApiKey") || undefined,
+      openingDate: fstr(fd, "openingDate") || undefined,
+      localModel: fstr(fd, "localModel") ? localModel.parse({ model: fstr(fd, "localModel"), vision: fbool(fd, "localVision") }) : null,
       moneybirdToken: fstr(fd, "moneybirdToken") || undefined, moneybirdAdministrationId: fstr(fd, "moneybirdAdministrationId") || undefined,
     });
   }, "Opgeslagen");

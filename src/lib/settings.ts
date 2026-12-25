@@ -9,6 +9,7 @@ export type Company = {
 };
 
 export type InvoiceSettings = {
+  series?: string;
   paymentTermDays: number;
   /** Dagen na vervaldatum voor herinnering 1, 2, ... */
   reminderDays: number[];
@@ -48,7 +49,7 @@ export type BunqState = {
   permittedIp?: string;
 };
 
-export type GeneralSettings = { openingDate?: string; deepseekApiKey?: string; moneybirdToken?: string; moneybirdAdministrationId?: string };
+export type GeneralSettings = { localModel?: import("./model-provider").LocalModel | null; openingDate?: string; deepseekApiKey?: string; moneybirdToken?: string; moneybirdAdministrationId?: string };
 
 export type MoneybirdState = {
   /** Moneybird-grootboekrekening-id → FreeBird-code, of "new" om een eigen rekening aan te maken. */

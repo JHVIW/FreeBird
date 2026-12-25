@@ -19,6 +19,9 @@ export type DraftInput = {
 
 export type InvoiceSnapshot = {
   company: Company;
+  series?: string;
+  footer?: string;
+  sender?: { name: string; address: string };
   contact: { name: string; contactPerson: string | null; address: string | null; postcode: string | null; city: string | null; country: string; vatNumber: string | null; kvk: string | null; kind: "business" | "consumer"; email: string | null };
   notes: string[];
   creditOfNumber?: string | null;
@@ -87,14 +90,16 @@ async function saveDraftTx(tx: Executor, input: DraftInput): Promise<number> {
 }
 
 /** Volgend nummer zonder gaten: de teller zit in dezelfde transactie als de factuur. */
-export async function nextNumber(tx: Executor, year: number): Promise<string> {
-  const key = `invoice-${year}`;
+export async function nextNumber(tx: Executor, year: number, selected?: string): Promise<string> {
+  const series = selected ?? (await getSetting("invoice", tx)).series ?? "";
+  if (series && !/^[A-Z][A-Z0-9]{0,9}$/.test(series)) throw new LedgerError("Ongeldige factuurserie");
+  const key = `invoice-${year}` + (series ? "-" + series : "");
   const rows = await tx.execute(dsql`
     insert into ${numberSequences} (key, next) values (${key}, 2)
     on conflict (company_id, key) do update set next = ${numberSequences.next} + 1
     returning next - 1 as n`);
   const n = Number((rows as unknown as Array<{ n: number }>)[0].n);
-  return `${year}-${String(n).padStart(4, "0")}`;
+  return (series ? series + "-" : "") + `${year}-${String(n).padStart(4, "0")}`;
 }
 
 export function validateCompany(c: Company): string[] {
@@ -158,8 +163,9 @@ export async function finalizeInvoice(id: number, opts: { issueDate?: string } =
     const vatTotal = recomputed.reduce((s, l) => s + l.vatCents, 0);
     const total = subtotal + vatTotal;
 
-    const number = await nextNumber(tx, year);
     const settingsInv = await getSetting("invoice", tx);
+    const mail = await getSetting("mail", tx);
+    const number = await nextNumber(tx, year, settingsInv.series ?? "");
     const term = contact.paymentTermDays ?? settingsInv.paymentTermDays;
     const dueDate = addDays(issueDate, term);
 
@@ -197,7 +203,8 @@ export async function finalizeInvoice(id: number, opts: { issueDate?: string } =
     const lang = (inv.language === "en" ? "en" : "nl") as Lang;
     const notes = [...new Set(recomputed.map((l) => { const c = codes.get(l.vatCode)!; return lang === "en" ? c.invoiceNoteEn ?? c.invoiceNote : c.invoiceNote; }).filter(Boolean) as string[])];
     const snapshot: InvoiceSnapshot = {
-      company,
+      company, series: settingsInv.series ?? "", footer: settingsInv.footer,
+      sender: { name: mail.fromName || company.name, address: mail.fromAddress || company.email },
       contact: {
         name: contact.name, contactPerson: contact.contactPerson, address: contact.address, postcode: contact.postcode, city: contact.city,
         country: contact.country, vatNumber: contact.vatNumber, kvk: contact.kvk, kind: contact.kind, email: contact.invoiceEmail ?? contact.email,

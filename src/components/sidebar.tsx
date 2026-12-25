@@ -17,6 +17,7 @@ const GROUPS: Item[][] = [
   ],
   [
     { href: "/btw", label: "BTW-aangifte", icon: "pct", key: "" },
+    { href: "/maand", label: "Maandafsluiting", icon: "book", key: "" },
     { href: "/jaar", label: "Jaaroverzicht", icon: "chart", key: "" },
     { href: "/journaal", label: "Journaal", icon: "book", key: "" },
   ],

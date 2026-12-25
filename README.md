@@ -1,5 +1,7 @@
 > **Ontwikkeltak voor meerdere administraties**
 >
+> [Fase 2](docs/fase-2/README.md) beschrijft de BV-rekeningen, factuurseries, bankimport en maandafsluiting. Gebruik een proefkopie voor de migratie en controleer de grootboekrekeningen vóór de eerste boeking.
+>
 > Lees vóór de eerste migratie de [inrichting van fase 1](docs/fase-1/README.md) en de [nieuwe rolverdeling](docs/fase-1/database.md). Deze instructies vervangen de oudere installatie- en loginvoorbeelden hieronder. Een bestaande database vereist een expliciete broncode. De persoonlijke login vervangt het vaste account. De agent-API, AI en vrije SQL zijn op deze tak uitgeschakeld. Zie ook de [vergelijking met Daelder](docs/fase-1/daelder.md).
 
 <p align="center">

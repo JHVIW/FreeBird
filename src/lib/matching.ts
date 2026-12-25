@@ -40,10 +40,12 @@ export function ruleMatches(r: RuleLike, tx: TxLike): boolean {
   return true;
 }
 
-/** Vindt factuurnummers als 2026-0042 of 20260042 in een omschrijving. */
+/** Bewaar de serie, ook voor retourmeldingen. Een achtervoegsel op zich kan een andere factuur zijn. */
 export function invoiceNumbersIn(text: string): string[] {
   const out = new Set<string>();
-  for (const m of text.matchAll(/\b(20\d{2})[-\s/]?(\d{4})\b/g)) out.add(`${m[1]}-${m[2]}`);
+  for (const m of text.matchAll(/(?<![\w-])([A-Z][A-Z0-9]{0,9}-)?(20\d{2})[-\s/]?(\d{4,})\b/gi)) {
+    out.add(`${m[1]?.toUpperCase() ?? ""}${m[2]}-${m[3]}`);
+  }
   return [...out];
 }
 

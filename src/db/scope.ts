@@ -56,6 +56,9 @@ export async function scoped<T>(fn: (tx: TransactionSql) => Promise<T>): Promise
   await verifyRuntime();
   await authorize(scope);
   return await bookSql.begin(readOnly ? "read only" : "read write", async tx => {
+    const [company] = await tx`select set_config('freebird.legal_form',legal_form,true)
+      from companies where id=${scope.companyId} and active`;
+    if (!company) throw new AccessDenied();
     await tx`set local role freebird_company`;
     const actor = scope.origin === "web" ? "user:" + scope.userId : scope.origin;
     await tx`select set_config('freebird.company_id', ${String(scope.companyId)}, true),

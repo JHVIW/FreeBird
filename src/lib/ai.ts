@@ -1,3 +1,4 @@
+import type { ModelInput, ModelProvider } from "./model-provider";
 import { legacyFixture } from "@/db/scope";
 import { getSetting } from "./settings";
 
@@ -36,7 +37,14 @@ type Message = { role: "system" | "user" | "assistant"; content: string | ({ typ
  * DeepSeek denkt standaard eerst lang na (thinking mode). Voor classificeren en uitlezen is dat alleen traag,
  * dus het staat uit tenzij `think` is gezet; dan met lage inspanning.
  */
-export async function aiJson<T>(opts: { system: string; user: string; images?: AiImage[]; maxTokens?: number; temperature?: number; timeoutMs?: number; think?: boolean }): Promise<T> {
+export async function aiJson<T>(opts: ModelInput): Promise<T> {
+  if (!legacyFixture()) throw new AiError("AI is uitgeschakeld voor meerdere administraties.");
+  if ((await getSetting("general")).localModel) throw new AiError("Het lokale model is nog niet vrijgegeven.");
+  const provider: ModelProvider = { kind: "cloud", model: aiModel(), generate: deepSeek };
+  return await provider.generate(opts) as T;
+}
+
+async function deepSeek<T>(opts: ModelInput): Promise<T> {
   if (!legacyFixture()) throw new AiError("AI is uitgeschakeld voor meerdere administraties.");
   const key = await aiKey();
   if (!key) throw new AiError("Geen DeepSeek API key ingesteld (Instellingen › Algemeen)");

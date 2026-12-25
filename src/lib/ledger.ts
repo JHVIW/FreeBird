@@ -1,7 +1,8 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { isBV } from "./profile";
+import { and, eq, inArray, gte } from "drizzle-orm";
 import { audit } from "./audit";
 import { db, type Executor } from "@/db";
-import { accounts, journalEntries, journalLines, vatEntries, periods } from "@/db/schema";
+import { accounts, journalEntries, journalLines, vatEntries, periods, monthClosures } from "@/db/schema";
 import { quarterOf } from "./dates";
 
 export class LedgerError extends Error {}
@@ -41,7 +42,12 @@ export async function postEntry(ex: Executor, e: PostEntry): Promise<number> {
   const sum = lines.reduce((s, l) => s + l.amountCents, 0);
   if (sum !== 0) throw new LedgerError(`Boeking is niet in balans (verschil ${sum} cent)`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date)) throw new LedgerError("Ongeldige datum");
+  const [closed] = await ex.select({ month: monthClosures.month }).from(monthClosures)
+    .where(gte(monthClosures.month, e.date.slice(0, 7))).limit(1);
+  if (closed) throw new PeriodLockedError("Maand intern afgesloten. Boek de correctie in een open maand.");
   if (!e.allowLockedPeriod) await assertPeriodOpen(ex, e.date);
+  if (lines.some(l => ["0910", "0920"].includes(l.accountCode)) && !e.reversalOf && await isBV(ex))
+    throw new LedgerError("Kies bij een BV de juiste rekening-courant in plaats van een privérekening.");
 
   const codes = [...new Set(lines.map((l) => l.accountCode))];
   const accs = await ex.select().from(accounts).where(inArray(accounts.code, codes));

@@ -136,10 +136,12 @@ async function run() {
     assert.equal(row.company_id, a);
     assert(!(await get(B + "/klanten")).html.includes("Testcontact A"));
     assert((await get(A + "/klanten", { "x-freebird-company": String(b) })).html.includes("Testcontact A"));
-    for (const page of ["/bank", "/facturen", "/inkoop", "/btw", "/journaal", "/jaar", "/instellingen", "/api/export/journaal?year=2026"]) {
+    for (const page of ["/bank", "/facturen", "/inkoop", "/btw", "/journaal", "/jaar", "/maand", "/instellingen", "/api/export/journaal?year=2026"]) {
       const r = await get(A + page);
       assert.equal(r.status, 200);
       assert(!r.html.includes("An error occurred in the Server Components render"));
+      if (page === "/jaar") assert(!r.html.includes("Invulhulp aangifte inkomstenbelasting"));
+      if (page === "/maand") assert(r.html.includes("Proefbalans"));
     }
     await pool`delete from company_members where company_id=${a}`;
     assert.equal((await get(A + "/api/export/journaal?year=2026", { "x-freebird-company": String(b) })).status, 403);

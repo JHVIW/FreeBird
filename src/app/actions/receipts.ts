@@ -48,8 +48,8 @@ export async function markReceiptPrivateAction(fd: FormData) {
   await run("book", `/inkoop?id=${id}`, async () => {
     const date = fstr(fd, "date");
     if (!date) throw new Error("Kies een betaaldatum");
-    await markReceiptPrivate(id, date);
-    return { ok: "Gemarkeerd als privébetaling" };
+    const bv = await markReceiptPrivate(id, date);
+    return { ok: bv ? "Als schuld aan de DGA geboekt" : "Gemarkeerd als privébetaling" };
   });
 }
 

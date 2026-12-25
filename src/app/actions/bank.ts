@@ -1,5 +1,6 @@
 "use server";
 import { eq } from "drizzle-orm";
+import { importCamt } from "@/lib/camt";
 import { db } from "@/db";
 import { bankTransactions, contacts, rules } from "@/db/schema";
 import { run, fstr, fnum, fbool } from "@/lib/action";
@@ -86,6 +87,15 @@ export async function payVat(fd: FormData) {
 
 export async function undoBooking(fd: FormData) {
   await run("book", back(fd), async () => { await unbook(Number(fd.get("txId"))); await runMatching({ autoApply: false }); }, "Ontkoppeld");
+}
+
+export async function uploadCamt(fd: FormData) {
+  await run("book", "/bank", async () => {
+    const file = fd.get("statement");
+    if (!(file instanceof File) || file.size > 5_000_000) throw new Error("Selecteer één XML-bestand van maximaal 5 MB.");
+    const result = await importCamt(await file.text());
+    return { ok: result.inserted + " nieuwe mutaties, " + result.skipped + " al aanwezig" };
+  });
 }
 
 export async function syncNow(fd: FormData) {

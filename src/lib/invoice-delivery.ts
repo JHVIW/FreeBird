@@ -43,7 +43,7 @@ export async function generateArtifacts(id: number, opts: { force?: boolean } = 
     number: inv.number!, issueDate: inv.issueDate!, deliveryDate: inv.deliveryDate, dueDate: inv.dueDate!, reference: inv.reference, notes: inv.notes,
     subtotalCents: inv.subtotalCents, vatCents: inv.vatCents, totalCents: inv.totalCents, paymentUrl, isCredit,
     lines: lines.map((l) => ({ description: l.description, quantity: l.quantity, unitPriceCents: l.unitPriceCents, rateBp: l.rateBp, baseCents: l.baseCents, vatCents: l.vatCents, vatCode: l.vatCode })),
-    snapshot, footer: settings.footer, language: lang, layout: await pdfLayout(inv.layoutId, lang),
+    snapshot, footer: snapshot.footer ?? settings.footer, language: lang, layout: await pdfLayout(inv.layoutId, lang),
   });
   const ubl = buildUbl({
     number: inv.number!, issueDate: inv.issueDate!, dueDate: inv.dueDate!, deliveryDate: inv.deliveryDate, reference: inv.reference, isCredit,
@@ -67,14 +67,15 @@ export async function defaultEmail(id: number, kind: "invoice" | "reminder" = "i
   const data = await getInvoice(id);
   if (!data) throw new Error("Factuur niet gevonden");
   const lang = (data.inv.language === "en" ? "en" : "nl") as Lang;
-  const company = await getSetting("company");
+  const frozen = data.inv.snapshot as InvoiceSnapshot | null;
+  const company = frozen?.company ?? await getSetting("company");
   const tpl = await emailTemplateFor(mailKindFor(data.inv, kind), lang, templateId);
   const v = mailVars({
     number: data.inv.number ?? "", amountCents: kind === "reminder" ? data.inv.totalCents - data.inv.paidCents : data.inv.totalCents,
-    dueDate: data.inv.dueDate, company: company.name, contact: data.contact.contactPerson ?? data.contact.name, paymentUrl: data.inv.paymentUrl,
+    dueDate: data.inv.dueDate, company: company.name, contact: frozen?.contact.contactPerson ?? frozen?.contact.name ?? data.contact.contactPerson ?? data.contact.name, paymentUrl: data.inv.paymentUrl,
   }, lang);
   return {
-    to: data.contact.invoiceEmail ?? data.contact.email ?? "",
+    to: frozen?.contact.email ?? data.contact.invoiceEmail ?? data.contact.email ?? "",
     subject: fillTemplate(tpl?.subject ?? "{number}", v),
     body: fillTemplate(tpl?.body ?? "", v),
     templateId: tpl?.id ?? null,
@@ -92,7 +93,7 @@ export async function sendInvoice(id: number, msg: { to: string; subject: string
     const ubl = await readStoredFile(inv.ublFileId);
     attachments.push({ filename: `${inv.number}.xml`, content: ubl!.buf, contentType: "application/xml" });
   }
-  const res = await sendMail({ to: msg.to, subject: msg.subject, text: msg.body, attachments });
+  const res = await sendMail({ to: msg.to, subject: msg.subject, text: msg.body, attachments, sender: (inv.snapshot as InvoiceSnapshot)?.sender });
   if (kind === "invoice") {
     [inv] = await db.update(invoices).set({ sentAt: new Date() }).where(eq(invoices.id, id)).returning();
     await db.insert(invoiceEvents).values({ invoiceId: id, type: "sent", meta: { to: msg.to, messageId: res.messageId } });
@@ -130,8 +131,16 @@ export async function processRecurring(on = today()) {
   const due = await db.select().from(recurringInvoices).where(and(eq(recurringInvoices.active, true), lte(recurringInvoices.nextDate, on)));
   let created = 0;
   for (const r of due) {
-    const id = await saveDraft({ contactId: r.contactId, issueDate: r.nextDate, reference: r.description, lines: r.lines as LineInput[], recurringId: r.id, layoutId: r.layoutId });
-    await db.update(recurringInvoices).set({ nextDate: addMonths(r.nextDate, r.intervalMonths) }).where(eq(recurringInvoices.id, r.id));
+    const id = await db.transaction(async tx => {
+      // Claim exact deze vervaldatum. Bij een fout verdwijnen claim en concept samen.
+      const [current] = await tx.update(recurringInvoices).set({ nextDate: addMonths(r.nextDate, r.intervalMonths) })
+        .where(and(eq(recurringInvoices.id, r.id), eq(recurringInvoices.nextDate, r.nextDate), eq(recurringInvoices.active, true)))
+        .returning();
+      if (!current) return null;
+      return saveDraft({ contactId: current.contactId, issueDate: r.nextDate, reference: current.description,
+        lines: current.lines as LineInput[], recurringId: current.id, layoutId: current.layoutId }, tx);
+    });
+    if (id === null) continue;
     created++;
     if (r.autoSend) {
       try {

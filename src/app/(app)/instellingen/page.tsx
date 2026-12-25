@@ -1,3 +1,4 @@
+import { isBV } from "@/lib/profile";
 import { requireManagement } from "@/lib/request-scope";
 import Link from "@/components/company-links";
 import { asc, desc, eq } from "drizzle-orm";
@@ -11,15 +12,16 @@ import { formatEur } from "@/lib/money";
 import type { SP } from "@/lib/sp";
 import type { RuleAction, RuleMatch } from "@/lib/matching";
 import {
-  saveCompany, saveInvoiceSettings, saveMail, testMail, connectBunq, bunqFullImport, saveGeneral, toggleRule, addRule, saveParam, copyParams, addAccount,
+  mapGroupAccount, saveCompany, saveInvoiceSettings, saveMail, testMail, connectBunq, bunqFullImport, saveGeneral, toggleRule, addRule, saveParam, copyParams, addAccount,
 } from "../../actions/settings";
 
 export const metadata = { title: "Instellingen" };
 
 export default async function SettingsPage({ searchParams }: { searchParams: SP }) {
   await requireManagement();
+  const bv = await isBV();
   const sp = await searchParams;
-  const [company, inv, mail, bunq, general, ruleList, params, accs, codes, banks, jobs] = await Promise.all([
+  const [company, inv, mail, bunq, general, ruleList, allParams, accs, codes, banks, jobs] = await Promise.all([
     getSetting("company"), getSetting("invoice"), getSetting("mail"), getSetting("bunq"), getSetting("general"),
     db.select().from(rules).orderBy(desc(rules.hits)),
     db.select().from(fiscalParams).orderBy(desc(fiscalParams.year), asc(fiscalParams.key)),
@@ -28,6 +30,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
     db.select().from(bankAccounts),
     db.select().from(jobRuns),
   ]);
+  const params = bv ? allParams.filter(p => ["eu_vat_rates_bp", "oss_threshold_cents"].includes(p.key)) : allParams;
   const years = [...new Set(params.map((p) => p.year))];
 
   return (
@@ -63,6 +66,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
             <div className="ch"><h2>Facturen en herinneringen</h2></div>
             <div className="cb stack">
               <div className="grid2">
+                <div className="field"><label htmlFor="i-series">Factuurserie</label>
+                  <input id="i-series" name="series" defaultValue={inv.series ?? ""} placeholder="Bijv. TRAM" maxLength={10} />
+                  <span className="hint">Leeg behoudt de bestaande nummering. Een nieuwe serie start per jaar bij 0001.</span>
+                </div>
                 <div className="field"><label htmlFor="i-term">Standaard betaaltermijn (dagen)</label><input id="i-term" name="paymentTermDays" type="number" defaultValue={inv.paymentTermDays} /></div>
                 <div className="field"><label htmlFor="i-rem">Herinneringen na (dagen over vervaldatum)</label><input id="i-rem" name="reminderDays" defaultValue={inv.reminderDays.join(", ")} /></div>
               </div>
@@ -169,8 +176,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
                 <div className="field"><label htmlFor="m-sf">Map verzonden</label><input id="m-sf" name="sentFolder" defaultValue={mail.sentFolder} /></div>
               </div>
               <label className="check"><input type="checkbox" name="watchBounces" defaultChecked={mail.watchBounces} /> Bounces in de inbox herkennen</label>
-              <label className="check"><input type="checkbox" name="autoBook" defaultChecked={mail.autoBook} /> Facturen uit de bonnenmap automatisch boeken</label>
-              <span className="hint">Tip: maak bij je mailprovider een adres als facturen@jouwbedrijf.nl aan, met een regel die alles naar de bonnenmap verplaatst. Geef dat adres aan je leveranciers. FreeBird boekt een factuur zelf als de leverancier bekend is of de AI heel zeker is, en koppelt hem aan de betaling. Is de betaling al geboekt, dan wordt de factuur alleen als bewijs toegevoegd.</span>
+              <span className="hint">Gebruik per administratie een eigen bonnenmap of mailbox. Ontvangen facturen staan onder Inkoop en bonnen klaar voor handmatige verwerking. Automatisch uitlezen en boeken staat uit.</span>
               <div className="row"><button className="btn pri" type="submit">Opslaan</button><button className="btn" type="submit" formAction={testMail}>Verbinding testen</button></div>
             </div>
           </form>
@@ -179,7 +185,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
             <div className="ch"><h2>Algemeen</h2></div>
             <div className="cb stack">
               <div className="field"><label htmlFor="g-od">Startdatum administratie</label><input id="g-od" name="openingDate" type="date" defaultValue={general.openingDate} /><span className="hint">Banktransacties vóór deze datum worden niet geïmporteerd. Advies: 1 januari 2027.</span></div>
-              <p className="muted">AI, vrije SQL en de agent-API zijn in deze versie uitgeschakeld.</p>
+              <div className="field">
+                <label htmlFor="local-model">Lokaal AI-model voor deze administratie (optioneel)</label>
+                <input id="local-model" name="localModel" defaultValue={general.localModel?.model ?? ""} maxLength={128} />
+                <label><input type="checkbox" name="localVision" defaultChecked={general.localModel?.vision} /> Model ondersteunt afbeeldingen</label>
+                <span className="hint">Alleen een voorkeur. AI, vrije SQL en de agent-API zijn uitgeschakeld. Er worden geen gegevens verzonden.</span>
+              </div>
               <div className="grid2">
                 <div className="field"><label htmlFor="g-mt">Moneybird API-token</label><input id="g-mt" name="moneybirdToken" type="password" autoComplete="off" placeholder={hasSecret(general.moneybirdToken) ? "••••••••" : ""} /></div>
                 <div className="field"><label htmlFor="g-ma">Moneybird administratie-id</label><input id="g-ma" name="moneybirdAdministrationId" defaultValue={general.moneybirdAdministrationId} /></div>
@@ -215,7 +226,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
           <section id="grootboek" className="card">
             <div className="ch"><h2>Grootboekrekeningen</h2></div>
             <details className="more cb"><summary>{accs.length} rekeningen tonen</summary>
-              <table className="t"><tbody>{accs.map((a) => <tr key={a.code}><td className="num">{a.code}</td><td>{a.name}<div className="small muted">{a.type} · {a.ibCategory ?? "—"}{a.defaultVatCode ? ` · ${a.defaultVatCode}` : ""}</div></td></tr>)}</tbody></table>
+              <table className="t"><thead><tr><th>Code</th><th>Lokale rekening</th><th>Groepscode</th></tr></thead>
+                <tbody>{accs.map((a) => <tr key={a.code}><td>{a.code}</td><td>{a.name}</td>
+                  <td><form action={mapGroupAccount} className="row">
+                    <input type="hidden" name="code" value={a.code} />
+                    <input name="groupCode" aria-label={"Groepscode voor " + a.name} defaultValue={a.groupCode ?? a.code} maxLength={10} required style={{width:96}} />
+                    <button className="btn sm">Koppelen</button>
+                  </form></td></tr>)}</tbody></table>
             </details>
             <details className="more cb"><summary>Rekening toevoegen</summary>
               <form action={addAccount} className="stack" style={{ marginTop: 8 }}>

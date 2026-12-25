@@ -98,7 +98,19 @@ export const bankTxStatus = pgEnum("bank_tx_status", ["open", "booked", "ignored
 export const periodStatus = pgEnum("period_status", ["open", "filed"]);
 
 /** Grootboekrekeningen (RGS-light). */
+export const monthClosures = pgTable("month_closures", {
+  companyId: tenant(),
+  month: varchar("month", { length: 7 }).notNull(),
+  actor: text("actor").notNull().default(sql`current_setting('freebird.actor', true)`),
+  closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
+  snapshot: jsonb("snapshot").notNull(),
+}, t => [
+  primaryKey({ columns: [t.companyId, t.month] }),
+  check("valid_month", sql`${t.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+]);
+
 export const accounts = pgTable("accounts", {
+  groupCode: varchar("group_code", { length: 10 }),
   companyId: tenant(),
   id: serial("id").primaryKey(),
   code: varchar("code", { length: 10 }).notNull(),

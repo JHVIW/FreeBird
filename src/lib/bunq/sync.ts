@@ -77,8 +77,9 @@ export async function handleCallback(body: unknown) {
   const obj = n.object?.Payment;
   if (!obj?.id || !obj.monetary_account_id) return { ignored: true };
   const [acc] = await db.select().from(bankAccounts).where(eq(bankAccounts.bunqAccountId, obj.monetary_account_id));
-  if (!acc) return { ignored: true };
+  if (!acc?.active) return { ignored: true };
   const p = await getPayment(obj.monetary_account_id, obj.id);
+  if (p.id !== obj.id) return { ignored: true };
   const row = toRow(p, acc.id);
   if (row.date < (await openingDate())) return { ignored: true };
   const res = await db.insert(bankTransactions).values(row).onConflictDoNothing().returning({ id: bankTransactions.id });

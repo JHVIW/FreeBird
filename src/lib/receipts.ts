@@ -3,7 +3,7 @@ import { simpleParser } from "mailparser";
 import { db } from "@/db";
 import { receipts, contacts, accounts, assets, bankTransactions, reconciliations, journalEntries, journalLines } from "@/db/schema";
 import { getSetting } from "./settings";
-import { aiJson } from "./ai";
+import { aiConfigured, aiJson } from "./ai";
 import { imapClient, imapConfigured } from "./mail";
 import { storeFile, readStoredFile } from "./storage";
 import { postEntry, LedgerError } from "./ledger";
@@ -104,7 +104,7 @@ async function findSupplier(p: ParsedReceipt) {
   return c ?? null;
 }
 
-/** Slaat een bestand op als bon en leest hem uit. */
+/** Bewaar de bon voor handmatige verwerking als herkenning uitgeschakeld is. */
 export async function ingestReceipt(buf: Buffer, filename: string, mime: string, meta: { source: "mail" | "upload"; messageId?: string; sourceKey?: string; from?: string; subject?: string }) {
   if (meta.sourceKey) {
     const [dup] = await db.select().from(receipts).where(eq(receipts.sourceKey, meta.sourceKey));
@@ -114,10 +114,11 @@ export async function ingestReceipt(buf: Buffer, filename: string, mime: string,
   const [r] = await db.insert(receipts).values({
     source: meta.source, messageId: meta.messageId ?? null, sourceKey: meta.sourceKey ?? null, fromAddress: meta.from ?? null, subject: meta.subject ?? null, fileId: file.id, status: "new",
   }).returning();
-  return parseReceipt(r.id);
+  return (await aiConfigured()) ? parseReceipt(r.id) : r;
 }
 
 export async function parseReceipt(id: number) {
+  if (!(await aiConfigured())) throw new Error("Automatisch uitlezen is uitgeschakeld. Vul de bon handmatig in.");
   const [r] = await db.select().from(receipts).where(eq(receipts.id, id));
   const f = await readStoredFile(r.fileId!);
   try {

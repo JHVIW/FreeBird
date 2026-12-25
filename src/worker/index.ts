@@ -1,5 +1,5 @@
-import { verifyRuntime, serviceQuery as controlSql } from "@/db/runtime";
-import { inScope } from "@/db/scope";
+import { verifyRuntime } from "@/db/runtime";
+import { forEachCompany } from "./companies";
 /**
  * Achtergrondtaken. Draait als apart proces naast de web-app (zie docker-compose.yml).
  * Elke minuut wordt gekeken welke taken aan de beurt zijn; de laatste run staat in job_runs.
@@ -47,7 +47,7 @@ const JOBS: Job[] = [
   {
     name: "ai-boekvoorstellen", every: 15 * 60_000,
     run: async () => {
-      if (!(await aiConfigured())) return "geen DeepSeek key";
+      if (!(await aiConfigured())) return "AI is uitgeschakeld";
       if ((await bulkStatus()).running) return "overgeslagen: bulk loopt al";
       const r = await suggestOpen(500);
       return `${r.suggested} voorstellen${r.failed ? `, ${r.failed} mislukt` : ""}`;
@@ -92,23 +92,20 @@ async function tick() {
   if (running) return;
   running = true;
   try {
-    const companies = await controlSql`select id from companies where active order by id`;
-    for (const { id: companyId } of companies) {
-      await inScope({ companyId, origin: "worker" }, async () => {
-        for (const job of JOBS) {
-          if (!(await due(job))) continue;
-          const t0 = Date.now();
-          try {
-            const msg = await job.run();
-            await record(job.name, "ok", msg);
-            console.log(`[${new Date().toISOString()}] [BV ${companyId}] ${job.name}: ${msg} (${Date.now() - t0} ms)`);
-          } catch (e) {
-            await record(job.name, "fout", (e as Error).message);
-            console.error(`[${new Date().toISOString()}] [BV ${companyId}] ${job.name} mislukt:`, e);
-          }
+    await forEachCompany(async companyId => {
+      for (const job of JOBS) {
+        if (!(await due(job))) continue;
+        const t0 = Date.now();
+        try {
+          const msg = await job.run();
+          await record(job.name, "ok", msg);
+          console.log(`[${new Date().toISOString()}] [BV ${companyId}] ${job.name}: ${msg} (${Date.now() - t0} ms)`);
+        } catch (e) {
+          await record(job.name, "fout", (e as Error).message);
+          console.error(`[${new Date().toISOString()}] [BV ${companyId}] ${job.name} mislukt:`, e);
         }
-      }).catch(e => console.error("Worker mislukt voor administratie", companyId, e));
-    }
+      }
+    });
   } catch (e) {
     console.error("Administraties ophalen mislukt", e);
   } finally {

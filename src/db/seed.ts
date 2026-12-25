@@ -4,51 +4,8 @@ import { accounts, vatCodes, fiscalParams, invoiceLayouts, emailTemplates } from
 import { eq } from "drizzle-orm";
 import { DEFAULT_EMAIL_TEMPLATES } from "../lib/i18n";
 
-type Acc = { code: string; name: string; type: "asset" | "liability" | "equity" | "revenue" | "expense"; ib?: string; vat?: string; system?: boolean };
-
-export const ACCOUNTS: Acc[] = [
-  // Balans
-  { code: "0200", name: "Inventaris", type: "asset", ib: "Inventaris", system: true },
-  { code: "0210", name: "Afschrijving inventaris", type: "asset", ib: "Inventaris", system: true },
-  { code: "0900", name: "Ondernemingsvermogen", type: "equity", ib: "Ondernemingsvermogen", system: true },
-  { code: "0910", name: "Privé-stortingen", type: "equity", ib: "Ondernemingsvermogen", system: true },
-  { code: "0920", name: "Privé-onttrekkingen", type: "equity", ib: "Ondernemingsvermogen", system: true },
-  { code: "1000", name: "Bank zakelijk", type: "asset", ib: "Liquide middelen", system: true },
-  { code: "1100", name: "Debiteuren", type: "asset", ib: "Vorderingen", system: true },
-  { code: "1500", name: "Te betalen BTW hoog", type: "liability", ib: "Kortlopende schulden", system: true },
-  { code: "1510", name: "Te betalen BTW laag", type: "liability", ib: "Kortlopende schulden", system: true },
-  { code: "1520", name: "Te betalen BTW verlegd", type: "liability", ib: "Kortlopende schulden", system: true },
-  { code: "1530", name: "Voorbelasting", type: "liability", ib: "Kortlopende schulden", system: true },
-  { code: "1540", name: "Te betalen BTW OSS", type: "liability", ib: "Kortlopende schulden", system: true },
-  { code: "1550", name: "Af te dragen BTW (aangifte)", type: "liability", ib: "Kortlopende schulden", system: true },
-  { code: "1600", name: "Crediteuren", type: "liability", ib: "Kortlopende schulden", system: true },
-  { code: "1900", name: "Vraagposten", type: "asset", ib: "Vorderingen", system: true },
-  // Kosten
-  { code: "4510", name: "Hosting", type: "expense", ib: "Andere kosten", vat: "RC_EU" },
-  { code: "4520", name: "Software & API", type: "expense", ib: "Andere kosten", vat: "I21" },
-  { code: "4530", name: "Bankkosten", type: "expense", ib: "Andere kosten", vat: "NONE" },
-  { code: "4600", name: "Telefoon & internet", type: "expense", ib: "Andere kosten", vat: "I21" },
-  { code: "4610", name: "Kantoorbenodigdheden", type: "expense", ib: "Andere kosten", vat: "I21" },
-  { code: "4620", name: "Kleine aanschaffingen", type: "expense", ib: "Andere kosten", vat: "I21" },
-  { code: "4700", name: "Reiskosten", type: "expense", ib: "Auto- en transportkosten", vat: "I21" },
-  { code: "4710", name: "Marketing & advertenties", type: "expense", ib: "Verkoopkosten", vat: "I21" },
-  { code: "4720", name: "Representatie", type: "expense", ib: "Andere kosten", vat: "I21" },
-  { code: "4730", name: "Opleiding & boeken", type: "expense", ib: "Andere kosten", vat: "I9" },
-  { code: "4740", name: "Verzekeringen", type: "expense", ib: "Andere kosten", vat: "NONE" },
-  { code: "4750", name: "Domeinnamen", type: "expense", ib: "Andere kosten", vat: "I21" },
-  { code: "4800", name: "Overige kosten", type: "expense", ib: "Andere kosten", vat: "I21" },
-  { code: "4900", name: "Afschrijvingen", type: "expense", ib: "Afschrijvingen", system: true },
-  { code: "7000", name: "Inkoop materialen", type: "expense", ib: "Inkoopkosten", vat: "I21" },
-  { code: "7010", name: "Verzendkosten inkoop", type: "expense", ib: "Inkoopkosten", vat: "I21" },
-  // Omzet
-  { code: "8000", name: "Omzet diensten NL", type: "revenue", ib: "Netto-omzet", vat: "V21" },
-  { code: "8100", name: "Omzet diensten EU (verlegd)", type: "revenue", ib: "Netto-omzet", vat: "ICP_S" },
-  { code: "8110", name: "Omzet leveringen EU (ICP)", type: "revenue", ib: "Netto-omzet", vat: "ICP_G" },
-  { code: "8200", name: "Omzet buiten EU", type: "revenue", ib: "Netto-omzet", vat: "NONEU_S" },
-  { code: "8300", name: "Omzet webshop", type: "revenue", ib: "Netto-omzet", vat: "V21" },
-  { code: "8400", name: "Omzet producten", type: "revenue", ib: "Netto-omzet", vat: "V21" },
-  { code: "8900", name: "Overige opbrengsten", type: "revenue", ib: "Overige opbrengsten", vat: "V21" },
-];
+import { accountsFor } from "../lib/chart";
+export { ACCOUNTS } from "../lib/chart";
 
 type Vat = { code: string; name: string; direction: "sale" | "purchase"; rateBp: number | null; kind: string; rubriek: string | null; note?: string; noteEn?: string };
 
@@ -109,15 +66,17 @@ export async function seedShared() {
   }
 }
 
-export async function seed(client: Executor = db) {
+export async function seed(client: Executor = db, legalForm = "") {
   return client.transaction(async ex => {
-    for (const a of ACCOUNTS) {
+    const bv = legalForm.toUpperCase() === "BV";
+    for (const a of accountsFor(bv)) {
       await ex.insert(accounts).values({
-        code: a.code, name: a.name, type: a.type, ibCategory: a.ib ?? null, defaultVatCode: a.vat ?? null, system: a.system ?? false,
+        code: a.code, groupCode: a.code, name: a.name, type: a.type, ibCategory: bv ? null : a.ib ?? null, defaultVatCode: a.vat ?? null, system: a.system ?? false,
       }).onConflictDoNothing();
     }
     for (const year of [2026, 2027]) {
       for (const [key, p] of Object.entries(PARAMS_2026)) {
+        if (bv && !["eu_vat_rates_bp", "oss_threshold_cents"].includes(key)) continue;
         await ex.insert(fiscalParams).values({ year, key, value: p.value, note: year === 2026 ? p.note ?? null : `Overgenomen van 2026, controleren` })
           .onConflictDoNothing();
       }

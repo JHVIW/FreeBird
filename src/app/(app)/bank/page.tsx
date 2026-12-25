@@ -1,3 +1,4 @@
+import { isBV } from "@/lib/profile";
 import { CompanyAnchor, FilterForm } from "@/components/company-links";
 import Link from "@/components/company-links";
 import { and, asc, desc, eq, ilike, or, sql as dsql } from "drizzle-orm";
@@ -15,7 +16,7 @@ import { aiConfigured } from "@/lib/ai";
 import { ruleProposals, confidentAiTransactions, bulkStatus, type AiSuggestion } from "@/lib/ai-bank";
 import { AutoRefresh, SelectAll } from "@/components/live";
 import {
-  confirmSuggestion, linkInvoice, linkReceipt, bookAccount, bookAsSale, payVat, undoBooking, syncNow, rematch,
+  uploadCamt, confirmSuggestion, linkInvoice, linkReceipt, bookAccount, bookAsSale, payVat, undoBooking, syncNow, rematch,
   aiSuggestAll, aiSuggestOne, bookAiConfident, bookSelectedAi, createRuleFromProposal, attachEvidence,
 } from "../../actions/bank";
 
@@ -69,6 +70,14 @@ export default async function BankPage({ searchParams }: { searchParams: SP }) {
         <form action={syncNow}><input type="hidden" name="back" value={back} /><button className="btn" type="submit" disabled={!bunq.apiKey}><Icon name="refresh" />Nu synchroniseren</button></form>
       </Top>
       <Flash sp={sp} />
+      <details className="card cb" style={{marginBottom:16}}>
+        <summary>Bankafschrift importeren (CAMT.053)</summary>
+        <p>Gebruik één euroafschrift van het bedrijfs-IBAN uit Instellingen. Voor een rekening die al met bunq synchroniseert is handmatige import geblokkeerd.</p>
+        <form action={uploadCamt} className="row">
+          <input aria-label="CAMT.053-afschrift" name="statement" type="file" accept=".xml,application/xml,text/xml" required />
+          <button className="btn">Controleren en importeren</button>
+        </form>
+      </details>
       {!bunq.apiKey ? <div className="flash err">bunq is nog niet gekoppeld. <Link href="/instellingen#bunq">Voer je API key in</Link>.</div> : null}
 
       <div className="kpis">
@@ -161,6 +170,7 @@ export default async function BankPage({ searchParams }: { searchParams: SP }) {
 }
 
 async function Detail({ tx, back, ai }: { tx: typeof bankTransactions.$inferSelect; back: string; ai: boolean }) {
+  const bv = await isBV();
   const suggestions = (tx.suggestions as Suggestion[] | null) ?? [];
   const aiSug = tx.aiSuggestion as AiSuggestion | null;
   const isIn = tx.amountCents > 0;
@@ -314,7 +324,7 @@ async function Detail({ tx, back, ai }: { tx: typeof bankTransactions.$inferSele
                   <select id="vc" name="vatCode" defaultValue={aiSug?.vatCode ?? (isIn ? "V21" : "I21")}>
                     {codes.filter((c) => c.direction === dir || c.code === "NONE").filter((c) => c.code !== "OSS").map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
                   </select>
-                  <span className="hint">Privé-opname of -storting: rekening 0920/0910 met &quot;Geen BTW&quot;.</span>
+                  <span className="hint">{bv ? "Gebruik 1620 voor terugbetaling van een DGA-voorschot." : "Privé-opname of -storting via 0920/0910 met Geen BTW."}</span>
                 </div>
                 <div className="field"><label htmlFor="ct">Relatie (optioneel)</label>
                   <select id="ct" name="contactId" defaultValue={aiSug?.contactId ?? known?.id ?? ""}><option value="">—</option>{cs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
