@@ -143,11 +143,30 @@ export const intercompany = pgTable("intercompany_transactions", {
     foreignKey({ name: "ic_" + name, columns: [t.sellerId,t.buyerId,col], foreignColumns: [ref.sellerId,ref.buyerId,ref.id] })),
   check("ic_transaction_valid", sql`${t.sellerId} <> ${t.buyerId} and ${t.amount}>0 and ${t.sellerEntry}<>${t.buyerEntry}
     and btrim(${t.key})<>'' and btrim(${t.reason})<>'' and btrim(${t.reference})<>''
-    and ${t.kind} in ('fee','cost','interest','loan','payment','reversal')
+    and ${t.kind} in ('fee','cost','interest','loan','payment','reversal','vat')
     and (${t.kind}='payment')=(${t.parentId} is not null)
     and (${t.kind}='reversal')=(${t.reversalOf} is not null)
     and (${t.kind} in ('payment','loan'))=(${t.sellerBank} is not null) and (${t.sellerBank} is null)=(${t.buyerBank} is null)
     and (${t.kind} in ('fee','cost','interest'))=(${t.vatEvidence} is not null)`),
+]);
+
+// Onveranderlijke stappen. Het vorige gebeurtenisnummer voorkomt dubbele overgangen.
+export const groupVatEvents = pgTable("group_vat_events", {
+  id: serial("id").primaryKey(),
+  unitId: integer("unit_id").notNull().references(()=>fiscalUnits.id),
+  year: integer("year").notNull(), quarter: integer("quarter").notNull(),
+  version: integer("version").notNull(), previous: integer("previous").notNull(),
+  stage: text("stage").notNull(),
+  actor: text("actor").notNull().default(sql`current_setting('freebird.actor',true)`),
+  note: text("note").notNull(),
+  snapshot: jsonb("snapshot").notNull(),
+  paymentId: integer("payment_id").references(()=>bankTransactions.id),
+  createdAt: created(),
+}, t=>[
+  unique("vat_one_successor").on(t.unitId,t.year,t.quarter,t.previous),
+  unique("vat_payment_once").on(t.paymentId),
+  check("vat_step",sql`${t.stage} in ('concept','checked','frozen','filed','paid','correction')
+    and ${t.quarter} between 1 and 4 and ${t.version}>0 and ${t.year} between 2000 and 2099`),
 ]);
 
 export const monthClosures = pgTable("month_closures", {

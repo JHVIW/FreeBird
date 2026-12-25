@@ -81,6 +81,7 @@ export async function reverseEntry(ex: Executor, entryId: number, date: string, 
   if (ex === db) return db.transaction(tx => reverseEntry(tx, entryId, date, description));
   const [orig] = await ex.select().from(journalEntries).where(eq(journalEntries.id, entryId));
   if (!orig) throw new LedgerError("Boeking niet gevonden");
+  if (orig.sourceType.startsWith("group_vat")) throw new LedgerError("Gebruik het dossier van de btw-eenheid voor een correctie.");
   if (orig.sourceType === "intercompany") throw new LedgerError("Corrigeer beide zijden samen via Onderlinge boekingen.");
   const ls = await ex.select({ l: journalLines, code: accounts.code }).from(journalLines)
     .innerJoin(accounts, eq(accounts.id, journalLines.accountId)).where(eq(journalLines.entryId, entryId));

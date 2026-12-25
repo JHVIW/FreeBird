@@ -25,7 +25,7 @@ export const serviceCodes = {
   interest: { revenue: "8510", expense: "4410" },
 };
 export const labels: Record<string,string> = {
-  fee: "Managementfee", cost: "Kostendeling", interest: "Rente", loan: "Lening", payment: "Betaling", reversal: "Tegenboeking",
+  fee: "Managementfee", cost: "Kostendeling", interest: "Rente", loan: "Lening", payment: "Betaling", reversal: "Tegenboeking", vat: "Btw-verrekening",
 };
 export function monthDates(month: string) {
   const start = monthString.parse(month) + "-01";
@@ -210,7 +210,7 @@ async function resolve(tx: Tx, s: number, v: Request) {
   }
   if (v.kind==="reversal") {
     const p = await pairById(tx,s,v.reversalOf);
-    if (p.kind==="reversal" || v.date<p.date) throw new LedgerError("Kies een originele boeking en een geldige correctiedatum.");
+    if (p.kind==="reversal" || p.kind==="vat" || v.date<p.date) throw new LedgerError("Kies een originele boeking en een geldige correctiedatum.");
     const data = { ...blank, ...v, buyerId:p.buyerId, amount:p.amount, reference:p.reference, service:p.service,
       key:"reversal:"+p.id, origin:"correction" };
     return { data, original:p };
@@ -334,7 +334,7 @@ export async function postPair(input: Request) {
 }
 
 type MatrixLine = { sellerId:number; buyerId:number; category:string; receivable:number; payable:number; expected:number };
-export async function reconciliation(month:string, requireClose=false) {
+export async function reconciliation(month:string, requireClose=false, existing?:Tx) {
   const {start,end} = monthDates(month);
   const user = await current(false);
   const { memberships,groups } = await administrationsFor(user);
@@ -346,7 +346,7 @@ export async function reconciliation(month:string, requireClose=false) {
   const complete = total.n===members.length && members.length>1;
   if (requireClose && (!complete || members.some(m=>!m.close))) throw new AccessDenied();
   if (members.length<2) throw new AccessDenied();
-  return db.transaction(async tx => {
+  const inspect = async (tx:Tx) => {
     const ids = members.map(m=>m.id);
     for (const n of ids) if (n!==own.id) await allow(tx,user,n);
     await lock(tx,ids);
@@ -421,12 +421,13 @@ export async function reconciliation(month:string, requireClose=false) {
       }
     }
     return { members, banks, issues, matrix:[...lines.values()], positions, history:all };
-  });
+  };
+  return existing ? inspect(existing) : db.transaction(inspect);
 }
 
 // Centrale voorwaarde voor de latere groepsafsluiting. Geen wijziging van maand- of aangiftestatus.
-export async function assertGroupReady(month:string) {
-  const report = await reconciliation(month,true);
+export async function assertGroupReady(month:string, tx?:Tx) {
+  const report = await reconciliation(month,true,tx);
   if (report.issues.length) throw new LedgerError("Groepsafsluiting geblokkeerd. "+report.issues[0]);
   return report.matrix;
 }

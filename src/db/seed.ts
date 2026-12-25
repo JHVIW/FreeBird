@@ -21,6 +21,7 @@ export const VAT_CODES: Vat[] = [
   { code: "OSS", name: "OSS: tarief land klant", direction: "sale", rateBp: null, kind: "oss", rubriek: null },
   { code: "I21", name: "Inkoop 21% (voorbelasting)", direction: "purchase", rateBp: 2100, kind: "standard", rubriek: "5b" },
   { code: "I9", name: "Inkoop 9% (voorbelasting)", direction: "purchase", rateBp: 900, kind: "standard", rubriek: "5b" },
+  { code: "I9_ND", name: "Inkoop 9% (geen aftrek)", direction: "purchase", rateBp: 900, kind: "non_deductible", rubriek: null },
   { code: "RC_EU", name: "Inkoop uit EU, BTW verlegd (4b)", direction: "purchase", rateBp: 2100, kind: "rc_eu", rubriek: "4b" },
   { code: "RC_NONEU", name: "Inkoop buiten EU, BTW verlegd (4a)", direction: "purchase", rateBp: 2100, kind: "rc_nonEu", rubriek: "4a" },
   { code: "RC_NL", name: "Inkoop binnenland, BTW verlegd (2a)", direction: "purchase", rateBp: 2100, kind: "rc_nl", rubriek: "2a" },

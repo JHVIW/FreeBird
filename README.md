@@ -1,5 +1,7 @@
 > **Ontwikkeltak voor meerdere administraties**
 >
+> [Fase 4](docs/fase-4/README.md) brengt de kwartaalaangifte van de btw-eenheid, de onderlinge verrekening en de analyse van betaalde inkoop-btw samen. Gebruik de [Nederlandse proefset](tests/fixtures/nl-q1-2026/README.md) om aangifte en banksaldi te controleren.
+>
 > [Fase 3](docs/fase-3/README.md) voegt onderlinge boekingen, voorstellen voor managementfees en kostenverdeling, bankkoppelingen en de saldocontrole toe. Controleer de deelnamedata en de landinstellingen van iedere BV op een proefkopie.
 >
 > [Fase 2](docs/fase-2/README.md) beschrijft de BV-rekeningen, factuurseries, bankimport en maandafsluiting. Gebruik een proefkopie voor de migratie en controleer de grootboekrekeningen vóór de eerste boeking.

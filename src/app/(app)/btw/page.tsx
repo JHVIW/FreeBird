@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { vatEntries, journalEntries, contacts } from "@/db/schema";
 import { Top, Flash, Kpi, Money, Pill, Tabs, Empty } from "@/components/ui";
 import { Icon } from "@/components/icons";
-import { vatReturn, icpReport, ossReport, periodChecklist } from "@/lib/reports";
+import { vatReturn, icpReport, ossReport, periodChecklist, VAT_BOXES as RUBRIEK_CODES } from "@/lib/reports";
 import { quarterOf, today, fmtDate, fmtDateShort, quarterRange } from "@/lib/dates";
 import { formatEur, formatPct, formatWholeEur } from "@/lib/money";
 import { countryName } from "@/lib/eu";
@@ -13,13 +13,9 @@ import { type SP, str, int } from "@/lib/sp";
 import { fileVat, vatReviewAction } from "../../actions/vat";
 import { vatFindings, lastVatReview, type Finding } from "@/lib/ai-review";
 import { aiConfigured } from "@/lib/ai";
+import { inVatUnit } from "@/lib/group-vat";
 
 export const metadata = { title: "BTW" };
-
-const RUBRIEK_CODES: Record<string, string[]> = {
-  "1a": ["V21"], "1b": ["V9"], "1e": ["V0", "VERL_NL", "NONEU_S"], "2a": ["RC_NL"], "3a": ["EXPORT"], "3b": ["ICP_S", "ICP_G"],
-  "4a": ["RC_NONEU"], "4b": ["RC_EU"], "5b": ["I21", "I9", "RC_EU", "RC_NONEU", "RC_NL"],
-};
 
 export default async function VatPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
@@ -28,10 +24,14 @@ export default async function VatPage({ searchParams }: { searchParams: SP }) {
   const yq = str(sp.yq)?.split("-").map(Number);
   const year = yq?.[0] ?? int(sp.y) ?? def.year;
   const quarter = yq?.[1] ?? int(sp.q) ?? def.quarter;
+  if (!Number.isInteger(year) || year<2000 || year>2099 || ![1,2,3,4].includes(quarter)) {
+    return <div className="box warn">Ongeldig tijdvak. <Link href="/btw">Terug naar de btw-aangifte</Link></div>;
+  }
   const tab = str(sp.tab) ?? "aangifte";
   const drill = str(sp.r);
   const [ret, icp, oss, checks, findings, review, ai] = await Promise.all([vatReturn(year, quarter), icpReport(year, quarter), ossReport(year, quarter), periodChecklist(year, quarter), vatFindings(year, quarter), lastVatReview(year, quarter), aiConfigured()]);
   const filed = ret.status === "filed";
+  const grouped = await inVatUnit(year,quarter);
   const base = `/btw?y=${year}&q=${quarter}`;
   const quarters = [];
   for (let i = 0; i < 6; i++) {
@@ -49,6 +49,7 @@ export default async function VatPage({ searchParams }: { searchParams: SP }) {
   return (
     <>
       <Top title={`BTW Q${quarter} ${year}`} sub={`${fmtDate(from)} t/m ${fmtDate(to)} · aangifte en betaling uiterlijk ${fmtDate(ret.deadline, true)}`}>
+        {grouped && <Link className="btn pri" href={`/btw/eenheid?y=${year}&q=${quarter}`}>Btw-eenheid</Link>}
         <FilterForm action="/btw" className="row">
           <label htmlFor="per" className="lbl" style={{ position: "absolute", left: -9999 }}>Kwartaal</label>
           <select id="per" name="yq" className="inp" defaultValue={`${year}-${quarter}`} style={{ width: 140 }}>
@@ -184,7 +185,10 @@ export default async function VatPage({ searchParams }: { searchParams: SP }) {
               ) : null}
             </div>
           </section>
-          {!filed ? (
+            {grouped ? <section className="card cb stack"><strong>Bijdrage van deze administratie</strong>
+              <p>De definitieve afronding en verrekening vinden plaats in het groepsdossier.</p>
+              <Link className="btn" href={`/btw/eenheid?y=${year}&q=${quarter}`}>Bekijk de gezamenlijke aangifte</Link>
+            </section> : !filed ? (
             <form action={fileVat} className="card cb stack">
               <input type="hidden" name="year" value={year} /><input type="hidden" name="quarter" value={quarter} />
               <div style={{ fontWeight: 600 }}>Na indienen in Mijn Belastingdienst Zakelijk</div>

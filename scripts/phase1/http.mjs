@@ -166,7 +166,17 @@ async function run() {
     assert.equal(pairs[0].buyer_id,b);
     assert.equal(Number(pairs[0].amount_cents),10001);
     assert((await get(B+"/onderling?month=2026-03")).html.includes("HTTP-FEE"));
+    await pool`update fiscal_units set filing_number='000000000B01',filing_period='kwartaal',
+      representative_id=(select id from companies where code='H') where tax='BTW'`;
+    const groupPath="/c/"+companies.find(c=>c.code==="H").id+"/btw/eenheid?y=2026&q=1";
+    const groupPage=await get(groupPath);
+    assert(groupPage.html.includes("Bijdrage per administratie"));
+    const form4=groupPage.html.split("<form").find(f=>f.split("</form>")[0].includes('value="concept"'));
+    assert(form4);
+    assert((await post(groupPath,form4,{stage:"concept",previous:"0",year:"2026",quarter:"1"})).includes("ok="));
+    assert.equal((await pool`select stage from group_vat_events`)[0].stage,"concept");
     await pool`delete from company_members where company_id=${a}`;
+    assert(!(await get(groupPath)).html.includes("000000000B01"));
     assert(!(await get(B+"/onderling?month=2026-03")).html.includes("HTTP-FEE"));
     assert.equal((await get(A + "/api/export/journaal?year=2026", { "x-freebird-company": String(b) })).status, 403);
     assert(!(await get(A + "/klanten")).html.includes("Testcontact A"));

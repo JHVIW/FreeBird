@@ -33,8 +33,8 @@ const LABELS: Record<string, string> = {
 const down = (c: number) => Math.floor(c / 100);
 const up = (c: number) => Math.ceil(c / 100);
 
-export async function vatTotalsByCode(from: string, to: string) {
-  const rows = await db.select({
+export async function vatTotalsByCode(from: string, to: string, ex: Executor = db) {
+  const rows = await ex.select({
     code: vatEntries.vatCode, base: dsql<string>`sum(${vatEntries.baseCents})`, vat: dsql<string>`sum(${vatEntries.vatCents})`,
   }).from(vatEntries).where(between(vatEntries.date, from, to)).groupBy(vatEntries.vatCode);
   const m = new Map<string, { base: number; vat: number }>();
@@ -42,9 +42,15 @@ export async function vatTotalsByCode(from: string, to: string) {
   return m;
 }
 
-export async function vatReturn(year: number, quarter: number) {
-  const { from, to } = quarterRange(year, quarter);
-  const t = await vatTotalsByCode(from, to);
+export type VatAmount = {base:number;vat:number};
+export const VAT_BOXES: Record<string,string[]> = {
+  "1a":["V21"], "1b":["V9"], "1e":["V0","VERL_NL","NONEU_S"], "2a":["RC_NL"],
+  "3a":["EXPORT"], "3b":["ICP_G","ICP_S"], "4a":["RC_NONEU"], "4b":["RC_EU"],
+  "5b":["I21","I9","RC_NL","RC_EU","RC_NONEU"],
+};
+
+/** Tel eerst de bedragen in centen op, rond daarna één keer per rubriek af. */
+export function calculateVat(t: ReadonlyMap<string,VatAmount>) {
   const g = (...codes: string[]) => codes.reduce((s, c) => ({ base: s.base + (t.get(c)?.base ?? 0), vat: s.vat + (t.get(c)?.vat ?? 0) }), { base: 0, vat: 0 });
 
   const r1a = g("V21"), r1b = g("V9"), r1e = g("V0", "VERL_NL", "NONEU_S"), r2a = g("RC_NL"), r3a = g("EXPORT"), r3b = g("ICP_S", "ICP_G");
@@ -68,11 +74,20 @@ export async function vatReturn(year: number, quarter: number) {
     { code: "5c", label: LABELS["5c"], baseCents: null, vatCents: owedExact - inputExact, base: null, vat: owedRounded - inputRounded },
     { code: "5g", label: LABELS["5g"], baseCents: null, vatCents: owedExact - inputExact, base: null, vat: owedRounded - inputRounded },
   );
+  return {
+    rubrieken,
+    payableExactCents: owedExact - inputExact, payableRounded: owedRounded - inputRounded,
+    owedExactCents: owedExact, inputExactCents: inputExact,
+  };
+}
+
+export async function vatReturn(year: number, quarter: number) {
+  const { from, to } = quarterRange(year, quarter);
+  const t = await vatTotalsByCode(from, to);
   const [p] = await db.select().from(periods).where(and(eq(periods.year, year), eq(periods.quarter, quarter)));
   return {
-    year, quarter, from, to, deadline: quarterDeadline(year, quarter), rubrieken,
-    payableExactCents: owedExact - inputExact, payableRounded: owedRounded - inputRounded,
-    owedExactCents: owedExact, inputExactCents: inputExact, inputCount: await countPurchases(from, to),
+    year, quarter, from, to, deadline: quarterDeadline(year, quarter), ...calculateVat(t),
+    inputCount: await countPurchases(from, to),
     status: p?.status ?? "open", filedAt: p?.filedAt ?? null,
   };
 }
@@ -140,6 +155,8 @@ const VAT_ACCOUNTS = ["1500", "1510", "1520", "1530", "1540"];
 
 /** Vergrendelt een kwartaal na indienen en boekt de BTW-saldi naar 'af te dragen'. */
 export async function fileVatPeriod(year: number, quarter: number) {
+  const [membership] = await db.execute(dsql`select freebird_vat_member(${year},${quarter}) as grouped`);
+  if (membership.grouped) throw new LedgerError("Dit kwartaal valt onder de gezamenlijke btw-aangifte.");
   const ret = await vatReturn(year, quarter);
   if (ret.status === "filed") throw new LedgerError("Deze periode is al vergrendeld");
   const { from, to } = quarterRange(year, quarter);

@@ -134,7 +134,7 @@ export async function bookDirect(txId: number, p: { accountCode: string; vatCode
     if (open < 0) {
       if (code.direction !== "purchase") throw new LedgerError("Gebruik een inkoop-BTW-code voor uitgaande betalingen");
       const { base, vat: v } = purchaseAmounts(code, -open);
-      lines.push({ accountCode: p.accountCode, amountCents: base, contactId: p.contactId, memo: p.memo });
+      lines.push({ accountCode: p.accountCode, amountCents: code.kind === "non_deductible" ? -open : base, contactId: p.contactId, memo: p.memo });
       lines.push(...vatPostingLines(code, v, p.contactId));
       if (code.kind !== "none") vat.push({ vatCode: code.code, rateBp: code.rateBp ?? 0, baseCents: base, vatCents: v, country, contactId: p.contactId ?? null, vatNumber });
     } else {
@@ -150,7 +150,7 @@ export async function bookDirect(txId: number, p: { accountCode: string; vatCode
       } else {
         // terugbetaling van een inkoop met BTW (creditnota leverancier)
         const { base, vat: v } = purchaseAmounts(code, open);
-        lines.push({ accountCode: p.accountCode, amountCents: -base, contactId: p.contactId, memo: p.memo });
+        lines.push({ accountCode: p.accountCode, amountCents: code.kind === "non_deductible" ? -open : -base, contactId: p.contactId, memo: p.memo });
         lines.push(...vatPostingLines(code, -v, p.contactId));
         vat.push({ vatCode: code.code, rateBp: code.rateBp ?? 0, baseCents: -base, vatCents: -v, country, contactId: p.contactId ?? null, vatNumber });
       }

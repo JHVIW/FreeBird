@@ -20,6 +20,7 @@
     "phase0:mix": "tsx scripts/phase0/mix.ts",
     "phase0:baseline": "tsx scripts/phase0/baseline.ts",
     "phase1:http": "node scripts/phase1/http.mjs",
+    "phase4:xaf": "tsx scripts/phase4/check-xaf.ts",
     "db:demo": "tsx --env-file-if-exists=.env.local scripts/demo-data.ts"
   },
   "dependencies": {

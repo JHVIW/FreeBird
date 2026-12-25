@@ -12,6 +12,8 @@ Een uitzondering blijft nodig voor de bestaande functie om een Moneybird-overnam
 
 ## Uitwerking per fase
 
+De [gezamenlijke btw-aangifte uit fase 4](../fase-4/README.md) bewaart de bronregels en bedragen per BV. Bij opnieuw indienen met dezelfde invoer blijft de eerdere registratie staan. De databasetest controleert dat een fout in de laatste BV alle boekingen van die stap terugdraait. De VPB en de volledige jaarafsluiting volgen afzonderlijk.
+
 De [bankimport en maandafsluiting uit fase 2](../fase-2/README.md) en de [gekoppelde journaalposten uit fase 3](../fase-3/README.md) passen deze controles toe. De rechtenproef omvat ook de nieuwe tabellen. De onderlinge route bewaart een verzoek per BV-paar en de twee journaalverwijzingen samen met het resultaat. De volledige groepsafsluiting volgt in een latere fase.
 
 | Moment | Ontwerp voor deze groep | Acceptatieproef |

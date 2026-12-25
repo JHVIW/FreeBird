@@ -24,7 +24,9 @@ export type Suggestion = {
   amountCents?: number;
 };
 
-export const BELASTINGDIENST_IBAN = "NL86INGB0002445588";
+// Voor herkenning van historische bankregels. Voer nooit een betaling uit op basis van deze lijst.
+export const BELASTINGDIENST_IBAN = "NL04RABO0200112244";
+export const TAX_ACCOUNTS = [BELASTINGDIENST_IBAN, "NL86INGB0002445588"];
 
 const norm = (s: string | null | undefined) => (s ?? "").toLowerCase();
 
@@ -71,7 +73,7 @@ export function suggest(tx: TxLike, ctx: { invoices: OpenInvoice[]; receipts: Op
     }
   }
 
-  if (tx.amountCents < 0 && iban === BELASTINGDIENST_IBAN) {
+  if (tx.amountCents < 0 && iban && TAX_ACCOUNTS.includes(iban)) {
     out.push({ kind: "vat_payment", label: "Betaling BTW-aangifte", reason: "Betaling aan de Belastingdienst", confidence: 90, auto: false });
   }
 

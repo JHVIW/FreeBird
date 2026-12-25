@@ -1,0 +1,7 @@
+naam;type;land;btw_nummer;vies_simulatie
+Klant A;zakelijk;NL;;
+Klant B;zakelijk;DE;DE123456788;ja
+Klant C;consument;NL;;
+Leverancier X;leverancier;NL;;
+Leverancier Y;leverancier;US;;
+Leverancier Z;leverancier;NL;;

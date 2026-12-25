@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<auditfile xmlns="http://www.auditfiles.nl/XAF/3.2">
+  <header>
+    <fiscalYear>2026</fiscalYear><startDate>2026-01-01</startDate><endDate>2026-03-31</endDate>
+    <curCode>EUR</curCode><dateCreated>2026-04-01</dateCreated><softwareDesc>FreeBird proefset</softwareDesc>
+  </header>
+  <company>
+    <companyName>Fictieve administratie Q1</companyName><taxRegistrationCountry>NL</taxRegistrationCountry><taxRegIdent>TEST</taxRegIdent>
+    <generalLedger>
+      <ledgerAccount><accID>0200</accID><accDesc>Inventaris</accDesc><accTp>B</accTp></ledgerAccount>
+      <ledgerAccount><accID>0900</accID><accDesc>Ondernemingsvermogen</accDesc><accTp>B</accTp></ledgerAccount>
+      <ledgerAccount><accID>1000</accID><accDesc>Bank zakelijk</accDesc><accTp>B</accTp></ledgerAccount>
+      <ledgerAccount><accID>1100</accID><accDesc>Debiteuren</accDesc><accTp>B</accTp></ledgerAccount>
+      <ledgerAccount><accID>1500</accID><accDesc>Te betalen BTW hoog</accDesc><accTp>B</accTp></ledgerAccount>
+      <ledgerAccount><accID>1520</accID><accDesc>Te betalen BTW verlegd</accDesc><accTp>B</accTp></ledgerAccount>
+      <ledgerAccount><accID>1530</accID><accDesc>Voorbelasting</accDesc><accTp>B</accTp></ledgerAccount>
+      <ledgerAccount><accID>1600</accID><accDesc>Crediteuren</accDesc><accTp>B</accTp></ledgerAccount>
+      <ledgerAccount><accID>1900</accID><accDesc>Vraagposten</accDesc><accTp>B</accTp></ledgerAccount>
+      <ledgerAccount><accID>4510</accID><accDesc>Hosting</accDesc><accTp>P</accTp></ledgerAccount>
+      <ledgerAccount><accID>4610</accID><accDesc>Kantoorbenodigdheden</accDesc><accTp>P</accTp></ledgerAccount>
+      <ledgerAccount><accID>4720</accID><accDesc>Representatie</accDesc><accTp>P</accTp></ledgerAccount>
+      <ledgerAccount><accID>8000</accID><accDesc>Omzet diensten NL</accDesc><accTp>P</accTp></ledgerAccount>
+      <ledgerAccount><accID>8110</accID><accDesc>Omzet leveringen EU (ICP)</accDesc><accTp>P</accTp></ledgerAccount>
+    </generalLedger>
+    <transactions>
+      <linesCount>28</linesCount><totalDebit>33046.50</totalDebit><totalCredit>33046.50</totalCredit>
+      <journal>
+        <jrnID>MEM</jrnID><desc>Memoriaal</desc>
+        <transaction>
+          <nr>MEM001</nr><desc>Beginbalans bank</desc><periodNumber>1</periodNumber><trDt>2026-01-02</trDt>
+          <trLine><nr>1</nr><accID>1000</accID><docRef>MEM001</docRef><effDate>2026-01-02</effDate><amnt>25000.00</amnt><amntTp>D</amntTp></trLine>
+          <trLine><nr>2</nr><accID>0900</accID><docRef>MEM001</docRef><effDate>2026-01-02</effDate><amnt>25000.00</amnt><amntTp>C</amntTp></trLine>
+        </transaction>
+      </journal>
+      <journal>
+        <jrnID>VER</jrnID><desc>Verkoop</desc>
+        <transaction>
+          <nr>VF202601</nr><desc>Consultancy</desc><periodNumber>1</periodNumber><trDt>2026-01-10</trDt>
+          <trLine><nr>1</nr><accID>1100</accID><docRef>VF202601</docRef><effDate>2026-01-10</effDate><amnt>1210.00</amnt><amntTp>D</amntTp></trLine>
+          <trLine><nr>2</nr><accID>1500</accID><docRef>VF202601</docRef><effDate>2026-01-10</effDate><amnt>210.00</amnt><amntTp>C</amntTp></trLine>
+          <trLine><nr>3</nr><accID>8000</accID><docRef>VF202601</docRef><effDate>2026-01-10</effDate><amnt>1000.00</amnt><amntTp>C</amntTp></trLine>
+        </transaction>
+        <transaction>
+          <nr>VF202602</nr><desc>Goederen Duitsland</desc><periodNumber>1</periodNumber><trDt>2026-01-15</trDt>
+          <trLine><nr>1</nr><accID>1100</accID><docRef>VF202602</docRef><effDate>2026-01-15</effDate><amnt>2500.00</amnt><amntTp>D</amntTp></trLine>
+          <trLine><nr>2</nr><accID>8110</accID><docRef>VF202602</docRef><effDate>2026-01-15</effDate><amnt>2500.00</amnt><amntTp>C</amntTp></trLine>
+        </transaction>
+        <transaction>
+          <nr>VF202603</nr><desc>Credit consultancy</desc><periodNumber>1</periodNumber><trDt>2026-01-18</trDt>
+          <trLine><nr>1</nr><accID>1100</accID><docRef>VF202603</docRef><effDate>2026-01-18</effDate><amnt>242.00</amnt><amntTp>C</amntTp></trLine>
+          <trLine><nr>2</nr><accID>1500</accID><docRef>VF202603</docRef><effDate>2026-01-18</effDate><amnt>42.00</amnt><amntTp>D</amntTp></trLine>
+          <trLine><nr>3</nr><accID>8000</accID><docRef>VF202603</docRef><effDate>2026-01-18</effDate><amnt>200.00</amnt><amntTp>D</amntTp></trLine>
+        </transaction>
+      </journal>
+      <journal>
+        <jrnID>INK</jrnID><desc>Inkoop</desc>
+        <transaction>
+          <nr>IF202601</nr><desc>Kantoorartikelen</desc><periodNumber>1</periodNumber><trDt>2026-01-20</trDt>
+          <trLine><nr>1</nr><accID>1530</accID><docRef>IF202601</docRef><effDate>2026-01-20</effDate><amnt>21.00</amnt><amntTp>D</amntTp></trLine>
+          <trLine><nr>2</nr><accID>1600</accID><docRef>IF202601</docRef><effDate>2026-01-20</effDate><amnt>121.00</amnt><amntTp>C</amntTp></trLine>
+          <trLine><nr>3</nr><accID>4610</accID><docRef>IF202601</docRef><effDate>2026-01-20</effDate><amnt>100.00</amnt><amntTp>D</amntTp></trLine>
+        </transaction>
+        <transaction>
+          <nr>IF202602</nr><desc>Cloudhosting VS</desc><periodNumber>1</periodNumber><trDt>2026-01-22</trDt>
+          <trLine><nr>1</nr><accID>1520</accID><docRef>IF202602</docRef><effDate>2026-01-22</effDate><amnt>21.00</amnt><amntTp>C</amntTp></trLine>
+          <trLine><nr>2</nr><accID>1530</accID><docRef>IF202602</docRef><effDate>2026-01-22</effDate><amnt>21.00</amnt><amntTp>D</amntTp></trLine>
+          <trLine><nr>3</nr><accID>1600</accID><docRef>IF202602</docRef><effDate>2026-01-22</effDate><amnt>100.00</amnt><amntTp>C</amntTp></trLine>
+          <trLine><nr>4</nr><accID>4510</accID><docRef>IF202602</docRef><effDate>2026-01-22</effDate><amnt>100.00</amnt><amntTp>D</amntTp></trLine>
+        </transaction>
+        <transaction>
+          <nr>IF202603</nr><desc>Lunch ter plaatse</desc><periodNumber>1</periodNumber><trDt>2026-01-25</trDt>
+          <trLine><nr>1</nr><accID>1600</accID><docRef>IF202603</docRef><effDate>2026-01-25</effDate><amnt>54.50</amnt><amntTp>C</amntTp></trLine>
+          <trLine><nr>2</nr><accID>4720</accID><docRef>IF202603</docRef><effDate>2026-01-25</effDate><amnt>54.50</amnt><amntTp>D</amntTp></trLine>
+        </transaction>
+        <transaction>
+          <nr>IF202604</nr><desc>Laptop</desc><periodNumber>1</periodNumber><trDt>2026-01-28</trDt>
+          <trLine><nr>1</nr><accID>1530</accID><docRef>IF202604</docRef><effDate>2026-01-28</effDate><amnt>315.00</amnt><amntTp>D</amntTp></trLine>
+          <trLine><nr>2</nr><accID>1600</accID><docRef>IF202604</docRef><effDate>2026-01-28</effDate><amnt>1815.00</amnt><amntTp>C</amntTp></trLine>
+          <trLine><nr>3</nr><accID>0200</accID><docRef>IF202604</docRef><effDate>2026-01-28</effDate><amnt>1500.00</amnt><amntTp>D</amntTp></trLine>
+        </transaction>
+      </journal>
+      <journal>
+        <jrnID>BNK</jrnID><desc>Bank</desc>
+        <transaction>
+          <nr>FB-2026-01</nr><desc>Netto na credit Klant A</desc><periodNumber>1</periodNumber><trDt>2026-01-29</trDt>
+          <trLine><nr>1</nr><accID>1000</accID><docRef>FB-2026-01</docRef><effDate>2026-01-29</effDate><amnt>968.00</amnt><amntTp>D</amntTp></trLine>
+          <trLine><nr>2</nr><accID>1100</accID><docRef>FB-2026-01</docRef><effDate>2026-01-29</effDate><amnt>968.00</amnt><amntTp>C</amntTp></trLine>
+        </transaction>
+        <transaction>
+          <nr>FB-2026-02</nr><desc>Deelbetaling Klant B</desc><periodNumber>1</periodNumber><trDt>2026-01-30</trDt>
+          <trLine><nr>1</nr><accID>1000</accID><docRef>FB-2026-02</docRef><effDate>2026-01-30</effDate><amnt>1000.00</amnt><amntTp>D</amntTp></trLine>
+          <trLine><nr>2</nr><accID>1100</accID><docRef>FB-2026-02</docRef><effDate>2026-01-30</effDate><amnt>1000.00</amnt><amntTp>C</amntTp></trLine>
+        </transaction>
+        <transaction>
+          <nr>FB-2026-03</nr><desc>Onbekende incasso</desc><periodNumber>1</periodNumber><trDt>2026-01-31</trDt>
+          <trLine><nr>1</nr><accID>1000</accID><docRef>FB-2026-03</docRef><effDate>2026-01-31</effDate><amnt>15.00</amnt><amntTp>C</amntTp></trLine>
+          <trLine><nr>2</nr><accID>1900</accID><docRef>FB-2026-03</docRef><effDate>2026-01-31</effDate><amnt>15.00</amnt><amntTp>D</amntTp></trLine>
+        </transaction>
+      </journal>
+    </transactions>
+  </company>
+</auditfile>

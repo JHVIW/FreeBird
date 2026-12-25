@@ -152,7 +152,7 @@ export default async function IntercompanyPage({searchParams}:{searchParams:SP})
           <details key={p.id}>
             <summary>#{p.id} · {p.date} · {name(p.sellerId)} → {name(p.buyerId)} · {labels[p.kind]} · {p.reference} · {formatEur(p.amount)} {reversed.has(p.id)?" · tegengeboekt":""}</summary>
             <p>{p.reason} · {p.actor} · journaal {p.sellerEntry} / {p.buyerEntry}{p.parentId?" · betaling op #"+p.parentId:""}{p.reversalOf?" · correctie van #"+p.reversalOf:""}</p>
-            {p.sellerId===own && !p.reversalOf && !reversed.has(p.id) && <form className="row" action={intercompanyAction}>
+            {p.sellerId===own && p.kind!=="vat" && !p.reversalOf && !reversed.has(p.id) && <form className="row" action={intercompanyAction}>
               {action("reversal")}<input type="hidden" name="pair" value={p.id}/>{date}
               <label className="field">Reden<input name="reason" required maxLength={500}/></label>
               <button className="btn">Beide zijden tegenboeken</button>

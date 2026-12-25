@@ -1,0 +1,10 @@
+datum;dagboek;boekstuk;omschrijving;bronrekening;rekening;relatie;inclusief;btwcode
+2026-01-02;MEM;MEM001;Beginbalans bank;1100;1000;;25000,00;NONE
+2026-01-02;MEM;MEM001;Beginbalans eigen vermogen;0500;0900;;-25000,00;NONE
+2026-01-10;VER;VF202601;Consultancy;8000;8000;Klant A;1210,00;V21
+2026-01-15;VER;VF202602;Goederen Duitsland;8010;8110;Klant B;2500,00;ICP_G
+2026-01-18;VER;VF202603;Credit consultancy;8000;8000;Klant A;-242,00;V21
+2026-01-20;INK;IF202601;Kantoorartikelen;4300;4610;Leverancier X;121,00;I21
+2026-01-22;INK;IF202602;Cloudhosting VS;4400;4510;Leverancier Y;100,00;RC_NONEU
+2026-01-25;INK;IF202603;Lunch ter plaatse;4500;4720;Leverancier X;54,50;I9_ND
+2026-01-28;INK;IF202604;Laptop;0200;0200;Leverancier X;1815,00;I21

@@ -52,13 +52,13 @@ export function vatPostingLines(code: VatCodeRow, vatCents: number, contactId?: 
 
 /** Is de BTW onderdeel van wat je betaalt/ontvangt? Bij verlegging niet. */
 export function vatIsCharged(code: VatCodeRow): boolean {
-  return code.kind === "standard" || code.kind === "oss";
+  return code.kind === "standard" || code.kind === "oss" || code.kind === "non_deductible";
 }
 
 /** Berekent basis en BTW voor een inkoop vanuit het betaalde bedrag. */
 export function purchaseAmounts(code: VatCodeRow, paidCents: number): { base: number; vat: number } {
   const rate = code.rateBp ?? 0;
-  if (code.kind === "standard") return splitGross(paidCents, rate);
+  if (code.kind === "standard" || code.kind === "non_deductible") return splitGross(paidCents, rate);
   if (code.kind.startsWith("rc_")) return { base: paidCents, vat: vatOf(paidCents, rate) };
   return { base: paidCents, vat: 0 };
 }

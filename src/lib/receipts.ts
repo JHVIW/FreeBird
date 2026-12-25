@@ -169,7 +169,7 @@ export async function bookReceipt(id: number, x: BookReceiptInput) {
     }
     const rate = code.rateBp ?? 0;
     let base: number, vat: number, payable: number;
-    if (code.kind === "standard") {
+    if (code.kind === "standard" || code.kind === "non_deductible") {
       vat = x.vatCents ?? Math.round((x.totalCents * rate) / (10000 + rate));
       base = x.totalCents - vat; payable = x.totalCents;
     } else if (code.kind.startsWith("rc_")) {
@@ -182,7 +182,7 @@ export async function bookReceipt(id: number, x: BookReceiptInput) {
     const entryId = await postEntry(ex, {
       date: x.date, description: `Inkoop ${sup?.name ?? x.supplierName ?? ""} ${x.invoiceNumber ?? ""}`.trim(), sourceType: "receipt", sourceId: id,
       lines: [
-        { accountCode, amountCents: base, contactId: supplierId, memo: x.description },
+        { accountCode, amountCents: code.kind === "non_deductible" ? payable : base, contactId: supplierId, memo: x.description },
         ...vatPostingLines(code, vat, supplierId),
         { accountCode: "1600", amountCents: -payable, contactId: supplierId, memo: x.invoiceNumber },
       ],
@@ -192,7 +192,9 @@ export async function bookReceipt(id: number, x: BookReceiptInput) {
       status: "booked", journalEntryId: entryId, date: x.date, totalCents: payable, invoiceNumber: x.invoiceNumber ?? null, supplierContactId: supplierId,
     }).where(eq(receipts.id, id));
     if (x.asset) {
-      await ex.insert(assets).values({ name: x.description || sup?.name || "Bedrijfsmiddel", purchaseDate: x.date, costCents: base, residualCents: x.asset.residualCents, months: x.asset.months, receiptId: id });
+      await ex.insert(assets).values({ name: x.description || sup?.name || "Bedrijfsmiddel", purchaseDate: x.date,
+        costCents: code.kind === "non_deductible" ? payable : base,
+        residualCents: x.asset.residualCents, months: x.asset.months, receiptId: id });
     }
     return entryId;
   }).then(async (entryId) => { await runMatching(); return entryId; });

@@ -63,6 +63,9 @@ export async function configure(input: unknown, access: unknown) {
           and share_bp=${o.shareBp} and valid_from=${o.from} and valid_until is not distinct from ${o.until ?? null}::date)`);
     }
     for (const u of profile.units) {
+      if (u.tax==="BTW" && u.payingEntity && u.payingEntity!==u.representative &&
+          !["individueel","separate"].includes(u.period??""))
+        throw new Error("Voor de gezamenlijke btw-aangifte moet de vertegenwoordiger ook de betaling verwerken.");
       const [unit] = await tx.execute(sql`
         insert into fiscal_units (organization_id,tax,code,representative_id,filing_number,filing_period)
         values (${org},${u.tax},${u.id},${u.representative ? id(u.representative) : null},${u.filingNumber},${u.period})
